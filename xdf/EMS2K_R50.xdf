@@ -1,10 +1,10 @@
-<!-- Squelette du 06/12/2026, à compléter sur la lecture de la DME de la Mini R50 -->
+<!-- Tables identifiées par l'analyse du code (docs/structure-des-tables.md) ; aucune valeur n'est recopiée ici -->
 <XDFFORMAT version="1.70">
   <XDFHEADER>
     <flags>0x1</flags>
-    <fileversion>0.1</fileversion>
-    <deftitle>Siemens EMS2000 - Mini R50 W10 (squelette)</deftitle>
-    <description>Fichier de 512 Ko lu par outils/lire_flash.py (fichier _full.bin, offset = adresse modulo 0x80000).&#013;&#010;Les entrées marquées [740904003EST3] viennent d'un autre logiciel (Cooper S R53) : NON VÉRIFIÉES sur cette voiture, à ne pas modifier avant contrôle. Sources : docs/cartographies-connues.md.&#013;&#010;Octets petit-boutistes (C167) : mmedtypeflags 0x02.</description>
+    <fileversion>0.2</fileversion>
+    <deftitle>Siemens EMS2000 - Mini R50 W10 (disposition EHA5/EST5/EWS5)</deftitle>
+    <description>Fichier de 512 Ko lu par outils/lire_flash.py (fichier _full.bin). Adresses de la disposition 740904003EHA5 / EST5 / EWS5. Pour un autre logiciel, retrouver chaque table avec outils/trouver_tables.py. Rien n'est vérifié sur la lecture de la Mini. Octets petit-boutistes (C167).</description>
     <author>Jonathan G</author>
     <BASEOFFSET offset="0" subtract="0" />
     <DEFAULTS datasizeinbits="16" sigdigits="4" outputtype="1" signed="0" lsbfirst="1" float="0" />
@@ -17,12 +17,13 @@
     <CATEGORY index="0x5" name="Contrôle (lecture seule)" />
   </XDFHEADER>
   <XDFCONSTANT uniqueid="0x1">
-    <title>[740904003EST3] Constante d'injecteur</title>
-    <description>Temps d'injection par masse de carburant demandée, en ms/(mg/coup). Origine Cooper S 0,015748 ; JCW 0,014911. Adresse et facteur publiés par Tb205gti (nefariousmotorsports, sujet 9441, 2024) pour le logiciel 740904003EST3 : NON VÉRIFIÉ sur cette voiture. Pour l'E85 : à multiplier (MSV70 : x1,47), seulement une fois l'adresse confirmée sur notre lecture.</description>
+    <title>Constante d'injecteur</title>
+    <description>Temps d'injection par masse de carburant demandée, ms/(mg/coup), mot 16 bits, facteur 0,000030503175 (Tb205gti). Lue directement par le calcul d'injection juste après la carte de correction (0x7C494). Autres logiciels : 740904003NST2 0x70D50, 740903003EST6 0x70CD8. Pour l'E85 : à multiplier (MSV70 : x1,47). Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : contrôler sur sa lecture avec outils/trouver_tables.py avant toute modification.</description>
     <CATEGORYMEM index="0" category="1" />
-    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x70D50" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x70D02" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
     <units>ms/(mg/coup)</units>
     <decimalpl>6</decimalpl>
+    <outputtype>1</outputtype>
     <datatype>0</datatype>
     <unittype>0</unittype>
     <DALINK index="0" />
@@ -31,24 +32,24 @@
     </MATH>
   </XDFCONSTANT>
   <XDFTABLE uniqueid="0x2" flags="0x0">
-    <title>[740904003EST3] Temps mort des injecteurs selon la tension</title>
-    <description>8 valeurs en ms, facteur 0,004. Axe : tension batterie de 5,98 à 16,03 V (8 bits à 0x745FD) ; le facteur de l'axe n'est pas publié, l'axe est affiché brut. Source : Tb205gti (nefariousmotorsports, sujet 9441) pour le logiciel 740904003EST3 : NON VÉRIFIÉ sur cette voiture. Sur 740A08003ESM2, la même table est à 0x7C428, axe à 0x75616 (Davidwise).</description>
+    <title>Temps mort des injecteurs selon la tension</title>
+    <description>8 valeurs, mots 16 bits, facteur 0,004 ms (Tb205gti). Axe : tension batterie, octet x 0,1129 V (facteur déduit des bornes publiées 5,98 et 16,03 V). Routine 0x0A:0x2342 sur l'axe 0x0A:0x2170. Autres logiciels : NST2 0x7C972 (axe 0x745FC), EST6 0x7C68A (axe 0x745C7). Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : contrôler sur sa lecture avec outils/trouver_tables.py avant toute modification.</description>
     <CATEGORYMEM index="0" category="1" />
     <XDFAXIS id="x" uniqueid="0x0">
-      <EMBEDDEDDATA mmedaddress="0x745FD" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
-      <units>brut (tension)</units>
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x745C9" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>V</units>
       <indexcount>8</indexcount>
-      <decimalpl>0</decimalpl>
+      <decimalpl>2</decimalpl>
       <embedinfo type="1" />
       <datatype>0</datatype>
       <unittype>0</unittype>
       <DALINK index="0" />
-      <MATH equation="X">
+      <MATH equation="X*0.1129">
         <VAR id="X" />
       </MATH>
     </XDFAXIS>
     <XDFAXIS id="y" uniqueid="0x0">
-      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <EMBEDDEDDATA mmedelementsizebits="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>-</units>
       <indexcount>1</indexcount>
       <decimalpl>0</decimalpl>
@@ -62,7 +63,7 @@
       </MATH>
     </XDFAXIS>
     <XDFAXIS id="z">
-      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7C972" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7C484" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>ms</units>
       <decimalpl>3</decimalpl>
       <outputtype>1</outputtype>
@@ -71,9 +72,209 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFCONSTANT uniqueid="0x3">
+  <XDFTABLE uniqueid="0x3" flags="0x0">
+    <title>Facteur de correction de l'injection (régime x charge)</title>
+    <description>Carte 20 x 12, mots 16 bits, 1,0 = 32768. Lue juste avant la constante d'injecteur par le calcul d'injection (routine 0x0A:0x2278). Axe des lignes : régime en tr/min (mots). Axe des colonnes : charge, mots, unité non établie. Nom exact non établi (candidat : « Main Injection Correction » de la liste d'adriancl). Autres logiciels : NST2 0x7C982, EST6 0x7C69A. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : contrôler sur sa lecture avec outils/trouver_tables.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="1" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x75174" mmedelementsizebits="16" mmedmajorstridebits="16" mmedminorstridebits="0" />
+      <units>brut (charge)</units>
+      <indexcount>12</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x74D50" mmedelementsizebits="16" mmedmajorstridebits="16" mmedminorstridebits="0" />
+      <units>tr/min</units>
+      <indexcount>20</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7C494" mmedelementsizebits="16" mmedrowcount="20" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>facteur</units>
+      <decimalpl>3</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32768">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x4" flags="0x0">
+    <title>Avance primaire (« Primary Spark Advance »)</title>
+    <description>Avance en degrés avant PMH, 8 bits, facteur 0,375, décalage -23,625 (doc d'adriancl). 16 régimes (octet x 32 tr/min) x 12 charges. Autres logiciels : NST2 0x75EE2, EST6 0x75EF2. Identifiée : première ligne identique, case pour case, à la capture d'adriancl (740904003EHM2). Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : contrôler sur sa lecture avec outils/trouver_tables.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x74369" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>brut (charge, unité à établir)</units>
+      <indexcount>12</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x74358" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>tr/min</units>
+      <indexcount>16</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x75E4A" mmedelementsizebits="8" mmedrowcount="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>° avant PMH</units>
+      <decimalpl>2</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X*0.375-23.625">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x5" flags="0x0">
+    <title>Avance secondaire (« Secondary Spark Advance »)</title>
+    <description>Avance en degrés avant PMH, 8 bits, facteur 0,375, décalage -23,625 (doc d'adriancl). 16 régimes (octet x 32 tr/min) x 12 charges. Autres logiciels : NST2 0x762E4, EST6 0x762F4. Identifiée : première ligne identique à la capture d'adriancl ; même adresse que son curseur WinOLS en disposition NST2/EHM2. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : contrôler sur sa lecture avec outils/trouver_tables.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x74369" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>brut (charge, unité à établir)</units>
+      <indexcount>12</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x74358" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>tr/min</units>
+      <indexcount>16</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7624C" mmedelementsizebits="8" mmedrowcount="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>° avant PMH</units>
+      <decimalpl>2</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X*0.375-23.625">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x6" flags="0x0">
+    <title>Avance, carte 16 x 12 (« Ignition timing 2 » ou « 3 »)</title>
+    <description>Avance en degrés avant PMH, 8 bits, facteur 0,375, décalage -23,625 (doc d'adriancl). 16 régimes (octet x 32 tr/min) x 12 charges. Autres logiciels : NST2 0x76124, EST6 0x76134. Laquelle des deux : non établi. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : contrôler sur sa lecture avec outils/trouver_tables.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x74369" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>brut (charge, unité à établir)</units>
+      <indexcount>12</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x74358" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>tr/min</units>
+      <indexcount>16</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7608C" mmedelementsizebits="8" mmedrowcount="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>° avant PMH</units>
+      <decimalpl>2</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X*0.375-23.625">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x7" flags="0x0">
+    <title>Avance, carte 16 x 12 (« Ignition timing 2 » ou « 3 »)</title>
+    <description>Avance en degrés avant PMH, 8 bits, facteur 0,375, décalage -23,625 (doc d'adriancl). 16 régimes (octet x 32 tr/min) x 12 charges. Autres logiciels : NST2 0x76214, EST6 0x76224. Laquelle des deux : non établi. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : contrôler sur sa lecture avec outils/trouver_tables.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x74369" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>brut (charge, unité à établir)</units>
+      <indexcount>12</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x74358" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>tr/min</units>
+      <indexcount>16</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7617C" mmedelementsizebits="8" mmedrowcount="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>° avant PMH</units>
+      <decimalpl>2</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X*0.375-23.625">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFCONSTANT uniqueid="0x8">
     <title>Somme de contrôle de la calibration (CRC-16/ARC)</title>
-    <description>Rangée à 0x77FE0 d'après deux sources (Cloudforce sur nefariousmotorsports, ArtifactTuner). NE PAS MODIFIER À LA MAIN : elle se recalcule après toute modification de la calibration (docs/memoire-et-checksums.md). Affichée pour contrôle.</description>
+    <description>Rangée à 0x77FE0, même adresse dans les 5 logiciels étudiés. NE PAS MODIFIER À LA MAIN : elle se recalcule après toute modification de la calibration (docs/memoire-et-checksums.md).</description>
     <CATEGORYMEM index="0" category="6" />
     <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x77FE0" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
     <units>-</units>
