@@ -5,3 +5,4 @@ lectures/
 *.0pa
 *.prg
 sources/
+__pycache__/
