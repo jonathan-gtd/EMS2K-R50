@@ -49,3 +49,25 @@ reprise d'un bloc mal lu, arrêt propre sur refus 0x33. Il reste à le valider s
   l'essayer serait le deviner.
 - BimmerData n'est pas une option pour cette lecture. Chaque job lancé par son API demande une
   confirmation sur le téléphone, et sa garde de sécurité bloque `SEED_KEY`.
+
+## `trouver_tables.py` : retrouver les tables connues dans une autre lecture
+
+```
+python3 -I outils/trouver_tables.py REFERENCE.bin LECTURE.bin [--tout]
+```
+
+Construit le catalogue des tables des deux images à partir du code (`ems2k_tables.py`), aligne
+les deux suites d'appels et donne, pour chaque table nommée de la référence, son adresse dans la
+lecture, sa forme et ses axes. La référence nommée est le logiciel 740904003NST2 (fichier
+« 07547301 » de nefariousmotorsports, hors dépôt). `--tout` liste toutes les tables alignées.
+Ne lit que les fichiers, n'écrit rien. Méthode : `docs/structure-des-tables.md`.
+
+## `remettre_en_ordre_29f400.py` : lecture faite directement sur la puce
+
+```
+python3 -I outils/remettre_en_ordre_29f400.py LECTURE_PUCE.bin SORTIE.bin
+```
+
+Une lecture faite au programmateur sur la puce 29F400 a les bits de ses mots permutés ; le
+script les remet dans l'ordre du processeur et contrôle les trois sommes. Inutile pour une
+lecture faite par la prise de diagnostic avec `lire_flash.py`.
