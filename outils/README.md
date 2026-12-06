@@ -71,3 +71,37 @@ python3 -I outils/remettre_en_ordre_29f400.py LECTURE_PUCE.bin SORTIE.bin
 Une lecture faite au programmateur sur la puce 29F400 a les bits de ses mots permutés ; le
 script les remet dans l'ordre du processeur et contrôle les trois sommes. Inutile pour une
 lecture faite par la prise de diagnostic avec `lire_flash.py`.
+
+## c167.py
+
+Désassembleur C166/C167 minimal (transferts, arithmétique, sauts, appels, EXTP), avec les DPP du
+programme (DPP0 = 0x1C, DPP1 = 0x24, DPP2 = 0x1D, DPP3 = 0x03). Sert à suivre le calcul
+d'injection : `python -I outils/c167.py <lecture> <début> <fin>`.
+
+## tables_demarrage.py
+
+Retrouve dans une lecture les tables du carburant au démarrage et à froid (lancement,
+après-démarrage, mise en température, pleine charge), la carte principale, la constante
+d'injecteur, le temps d'injection minimal, les temps morts et les bornes d'adaptation lambda.
+Chaque table est repérée dans le code de la référence 740904003EHA5 ; on cherche la même suite
+d'instructions (codes et registres, adresses masquées) dans l'autre lecture. Une table n'est
+donnée que si la correspondance est unique.
+
+    python -I outils/tables_demarrage.py <référence EHA5> <lecture> [<lecture>…]
+
+Résultat sur les lectures de référence : tout est retrouvé dans EST5 et EWS5 (même disposition
+qu'EHA5) ; dans NST2 et EST6 (Cooper S), après-démarrage, carte principale, constante
+d'injecteur, temps minimal, temps morts et bornes d'adaptation sont retrouvés, pas les courbes
+de lancement ni la mise en température 2.
+
+## appliquer_e85.py
+
+Applique la proposition E85 v1 (`tutos-reprog/E85_v1.md`) à une **copie** d'une lecture :
+constante d'injecteur ×1,47, carburant de lancement, amplitude d'après-démarrage, mise en
+température. Refuse si une table manque ou si la lecture d'origine n'a pas ses trois sommes
+justes ; recalcule la somme de calibration, revérifie les trois sommes et contrôle qu'aucun
+octet n'a changé hors des tables visées.
+
+    python -I outils/appliquer_e85.py <référence EHA5> <lecture d'origine> <sortie>
+
+Essayé sur EHA5 et EST5 (sorties hors git) ; rien n'a été écrit dans une DME.
