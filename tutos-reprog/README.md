@@ -17,15 +17,16 @@ versions sont dans [data/docs/cartographies-connues.md](../data/docs/cartographi
 |---|---|---|---|---|---|
 | 🔶 | Constante d'injecteur | 0x70D02 | Mot · × 0,000030503175 ms/(mg/coup) | levier principal : +30 % environ | forte |
 | 🔶 | Temps morts des injecteurs | 0x7C484 (axe 0x745C8) | 8 mots · × 0,004 ms selon la tension | inchangés (mêmes injecteurs) | forte |
-| 🔶 | Correction de l'injection | 0x7C494 | Carte 20×12 mots · 32768 = 1,0 · régime × charge | retouches locales après logs | moyenne |
+| 🔶 | Carte principale de carburant | 0x7C494 | Carte 20×12 mots · 32768 = 1,0 · régime × charge | retouches locales après logs | forte |
 | 🔶 | Avance primaire | 0x75E4A | Carte 16×12 octets · × 0,375 − 23,625 ° | + d'avance possible à l'E85, au cliquetis | forte |
 | 🔶 | Avance secondaire | 0x7624C | idem | idem | forte |
-| ❓ | Enrichissement au lancement | à trouver | — | +40 à 50 % à froid (MSV70 : +45 %) | — |
-| ❓ | Après-démarrage, mise en température | à trouver | — | enrichissement selon la température d'eau | — |
+| 🔶 | Carburant de lancement (temps ajouté) | 0x7DF8C (+ 4 variantes) | 5 courbes de 8 mots · × 0,004 ms · selon l'eau | ×1,47 × facteur à froid (×3,0 à −30 °C) | forte |
+| 🔶 | Après-démarrage, amplitude | 0x774B8 (auto), 0x77518 (manuelle) | Cartes 8×12 octets · air × eau | ×1,30 à froid → ×1,00 à 60 °C | forte |
+| 🔶 | Mise en température 1 et 2 | 0x7C42C, 0x7C8F4 | Cartes 6×6 mots · eau × temps · 16384 = +100 % | ×1,25 à froid → ×1,00 à 60 °C | forte / moyenne |
 | ✅ | Somme de la calibration | 0x77FE0 | CRC-16/ARC | recalculée après modification | prouvée sur 5 lectures |
 
 🔶 identifié sur les lectures de référence, **non vérifié sur la lecture de la Mini** ·
-❓ pistes dans [data/docs/cartographies-connues.md](../data/docs/cartographies-connues.md)
+autres tables (pleine charge, film mural, adaptation lambda) : [data/docs/cartographies-connues.md](../data/docs/cartographies-connues.md)
 
 ---
 
@@ -33,4 +34,5 @@ versions sont dans [data/docs/cartographies-connues.md](../data/docs/cartographi
 
 | Guide | Contenu |
 |---|---|
+| [E85_v1.md](E85_v1.md) | Proposition chiffrée de la première carto E85, contrôles et incertitudes |
 | [FLASH_ECU.md](FLASH_ECU.md) | Lecture DS2 gratuite, modification, écriture WinKFP |
