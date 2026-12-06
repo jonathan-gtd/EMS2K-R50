@@ -1,7 +1,7 @@
 # Guide Flash ECU — Siemens EMS2000 (MINI R50)
 
 > Lecture, modification et reprogrammation de l'EMS2000, avec des outils gratuits.
-> Statut : lecture prête (testée sur une DME simulée), écriture à valider.
+> Statut : lecture prête (testée sur une DME simulée) ; écriture : séquence et adresses établies, jamais essayée.
 
 ---
 
@@ -52,12 +52,48 @@ pour la MSV70. Recalculer la somme de la calibration (outil du dépôt ou Artifa
 
 ## 5. Écriture
 
-WinKFP, script `A_EMS2K.ipo`, données de programmation EMS2K de BMW comme modèle.
-**À valider avant le premier essai** : format du fichier de données à produire à partir du
-BIN modifié, et absence de contrôle de signature sur ce calculateur de 2001.
+Détails et preuves : [data/docs/ecriture.md](../data/docs/ecriture.md).
 
-Filets de sécurité : la lecture d'origine, les fichiers BMW d'origine de l'EMS2K, et le
-boîtier flexfuel, à remettre en cas de problème.
+**Ce qui est établi** (jobs BMW exécutés contre une DME simulée, rien d'écrit sur une voiture) :
+
+- la calibration est à l'adresse ECU **0x070000, 64 Ko** (un secteur de la flash) ; le job de
+  téléchargement accepte 0x070000-0x0EFFFF ;
+- `SEED_KEY` 7 calcule lui-même la clé : aucun outil payant ;
+- `DATA_LOESCHEN` efface la calibration seule, le démarrage et le programme restent ;
+- pas de signature attendue, seulement la somme de calibration (0x77FE0) contrôlée par
+  `CHECK_REPROG_DEPENDING` — à confirmer au premier essai.
+
+**Chemin A — WinKFP (comme la MSV70)** : script de programmation `05EMS2K.IPO`, SGBD
+`02EMS2K.prg`, `.0DA` d'origine du logiciel de la Mini modifié avec
+`outils/bin_vers_0da.py --modele ORIGINE.0da --origine lecture.bin --modifie E85_v1.bin --sortie E85_v1.0da`.
+Dépend des données EMS2K de Monstera.
+
+**Chemin B — jobs de `EMS2K.prg` enchaînés** (EDIABAS ou EdiabasLib, gratuits), sans `.0DA` :
+
+```
+START_DIAGNOSTIC_SESSION 0x85
+SEED_KEY 7
+DATA_LOESCHEN
+FLASH_SCHREIBEN_ADRESSE 0x070000;0x10000
+FLASH_SCHREIBEN × 263 (250 octets, calibration du BIN modifié)
+FLASH_SCHREIBEN_ENDE
+CHECK_REPROG_DEPENDING        → doit être OKAY
+SG_RESET
+```
+
+Le script de ce chemin reste à écrire et à essayer d'abord sur la lecture d'origine
+(réécrire l'identique) avant toute calibration modifiée.
+
+**Retour arrière** : une écriture interrompue laisse la DME en boot, toujours joignable en
+diagnostic (`REPORT_REPROG_STATUS`) ; on réécrit la calibration d'origine. Dernier recours :
+mode boot du C167 en ouvrant le boîtier (non vérifié).
+
+**Avant le premier essai, sur Monstera** : copier `02EMS2K.prg`, lister `NFS\DATA\EMS2K` et
+`NFS\SGDAT` (PABD), récupérer le `.0DA` d'origine du logiciel de la Mini (liste complète dans
+[data/docs/ecriture.md](../data/docs/ecriture.md), section « À vérifier sur Monstera »).
+
+Filets de sécurité : chargeur de batterie, lecture d'origine complète vérifiée, et le boîtier
+flexfuel, à remettre en cas de problème.
 
 ## 6. Contrôle
 
