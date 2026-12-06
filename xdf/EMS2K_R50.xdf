@@ -1,0 +1,89 @@
+<!-- Squelette du 06/12/2026, à compléter sur la lecture de la DME de la Mini R50 -->
+<XDFFORMAT version="1.70">
+  <XDFHEADER>
+    <flags>0x1</flags>
+    <fileversion>0.1</fileversion>
+    <deftitle>Siemens EMS2000 - Mini R50 W10 (squelette)</deftitle>
+    <description>Fichier de 512 Ko lu par outils/lire_flash.py (fichier _full.bin, offset = adresse modulo 0x80000).&#013;&#010;Les entrées marquées [740904003EST3] viennent d'un autre logiciel (Cooper S R53) : NON VÉRIFIÉES sur cette voiture, à ne pas modifier avant contrôle. Sources : docs/cartographies-connues.md.&#013;&#010;Octets petit-boutistes (C167) : mmedtypeflags 0x02.</description>
+    <author>Jonathan G</author>
+    <BASEOFFSET offset="0" subtract="0" />
+    <DEFAULTS datasizeinbits="16" sigdigits="4" outputtype="1" signed="0" lsbfirst="1" float="0" />
+    <REGION type="0xFFFFFFFF" startaddress="0x0" size="0x80000" regioncolor="0x0" regionflags="0x0" name="Binary File" desc="Lecture complète de la flash EMS2000 (512 Ko)" />
+    <CATEGORY index="0x0" name="Carburant" />
+    <CATEGORY index="0x1" name="Démarrage à froid" />
+    <CATEGORY index="0x2" name="Lambda" />
+    <CATEGORY index="0x3" name="Avance" />
+    <CATEGORY index="0x4" name="Limites" />
+    <CATEGORY index="0x5" name="Contrôle (lecture seule)" />
+  </XDFHEADER>
+  <XDFCONSTANT uniqueid="0x1">
+    <title>[740904003EST3] Constante d'injecteur</title>
+    <description>Temps d'injection par masse de carburant demandée, en ms/(mg/coup). Origine Cooper S 0,015748 ; JCW 0,014911. Adresse et facteur publiés par Tb205gti (nefariousmotorsports, sujet 9441, 2024) pour le logiciel 740904003EST3 : NON VÉRIFIÉ sur cette voiture. Pour l'E85 : à multiplier (MSV70 : x1,47), seulement une fois l'adresse confirmée sur notre lecture.</description>
+    <CATEGORYMEM index="0" category="1" />
+    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x70D50" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>ms/(mg/coup)</units>
+    <decimalpl>6</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X*0.000030503175">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFTABLE uniqueid="0x2" flags="0x0">
+    <title>[740904003EST3] Temps mort des injecteurs selon la tension</title>
+    <description>8 valeurs en ms, facteur 0,004. Axe : tension batterie de 5,98 à 16,03 V (8 bits à 0x745FD) ; le facteur de l'axe n'est pas publié, l'axe est affiché brut. Source : Tb205gti (nefariousmotorsports, sujet 9441) pour le logiciel 740904003EST3 : NON VÉRIFIÉ sur cette voiture. Sur 740A08003ESM2, la même table est à 0x7C428, axe à 0x75616 (Davidwise).</description>
+    <CATEGORYMEM index="0" category="1" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedaddress="0x745FD" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>brut (tension)</units>
+      <indexcount>8</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <units>-</units>
+      <indexcount>1</indexcount>
+      <decimalpl>0</decimalpl>
+      <outputtype>2</outputtype>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7C972" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>ms</units>
+      <decimalpl>3</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X*0.004">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFCONSTANT uniqueid="0x3">
+    <title>Somme de contrôle de la calibration (CRC-16/ARC)</title>
+    <description>Rangée à 0x77FE0 d'après deux sources (Cloudforce sur nefariousmotorsports, ArtifactTuner). NE PAS MODIFIER À LA MAIN : elle se recalcule après toute modification de la calibration (docs/memoire-et-checksums.md). Affichée pour contrôle.</description>
+    <CATEGORYMEM index="0" category="6" />
+    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x77FE0" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>-</units>
+    <decimalpl>0</decimalpl>
+    <outputtype>3</outputtype>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+</XDFFORMAT>
