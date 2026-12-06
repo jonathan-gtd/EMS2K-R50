@@ -11,9 +11,10 @@ outils gratuits uniquement.
 
 | Dossier | Description |
 |---|---|
-| [docs/](docs/) | Ce qu'on sait de l'EMS2000 : mémoire, accès DS2, sommes de contrôle, cartographies publiées par version de logiciel, sources |
-| [outils/](outils/README.md) | Lecture de la flash par DS2 (`READ_MEMORY` du fichier `EMS2K.prg`), contrôle des sommes, recherche des tables d'une version à l'autre |
-| [xdf/](xdf/) | Définition TunerPro de l'EMS2000 (en construction, chaque table avec sa version de logiciel et sa source) |
+| [tutos-reprog/](tutos-reprog/README.md) | Paramètres E85 de l'EMS2000 et guide lecture → modification → écriture |
+| [outils/](outils/README.md) | Lecture de la flash par DS2 (`READ_MEMORY` du fichier `EMS2K.prg`), contrôle des sommes, catalogue des tables à partir du code C167, recherche des tables d'une version à l'autre, remise en ordre des lectures puce 29F400 |
+| [data/XDF/](data/XDF/) | Définition TunerPro de l'EMS2000, disposition 740904003EHA5/EST5/EWS5 ; `outils/trouver_tables.py` l'adapte à une autre lecture |
+| [data/docs/](data/docs/) | Mémoire et sommes de contrôle, [structure des tables dans le code](data/docs/structure-des-tables.md), cartographies identifiées par version de logiciel, sources |
 
 Les lectures de calculateur et les fichiers récupérés sur les forums ne sont **pas** dans ce
 dépôt (`lectures/`, `sources/` sont exclus).
@@ -37,7 +38,7 @@ dépôt (`lectures/`, `sources/` sont exclus).
 1. **Lecture** : `outils/lire_flash.py` lit 0x70000-0xEFFFF par blocs de 254 octets avec un
    câble K+DCAN (FTDI), deux lectures par bloc, puis contrôle les trois sommes CRC-16/ARC.
 2. **Cartographie** : XDF construit sur la lecture, en retrouvant les tables connues d'autres
-   versions (`outils/trouver_tables.py`).
+   versions (`outils/trouver_tables.py`, voir [tutos-reprog](tutos-reprog/README.md)).
 3. **Modification** : TunerPro, somme de la calibration recalculée.
 4. **Écriture** : WinKFP (script `A_EMS2K.ipo`), calibration seule.
 5. **Contrôle** : BimmerData (corrections lambda court et long terme, démarrage à froid).

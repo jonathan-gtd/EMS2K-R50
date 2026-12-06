@@ -29,7 +29,7 @@ la lecture de notre Mini.**
 | Axes des cartes d'avance | 16 régimes, 12 charges | - | 0x74382 / 0x74393 | 0x74357 / 0x74368 | 0x74355 / 0x74366 | forte |
 
 EST5, EWS5 et EHA5 ont la même disposition. EHA5 est une Cooper W10 2003 à boîte automatique,
-la plus proche de notre voiture : c'est la disposition du XDF (`xdf/EMS2K_R50.xdf`).
+la plus proche de notre voiture : c'est la disposition du XDF (`data/XDF/EMS2K_R50.xdf`).
 
 **Pistes pour le démarrage à froid** (EHA5, non nommées) : courbes qui décroissent quand la
 température d'eau monte. La plus nette est une série de six courbes lues à la suite sur le même
@@ -112,4 +112,4 @@ One et Cooper, à des adresses différentes ([RMF]).
    constante d'injecteur proche de 0,0157 ms/(mg/coup) sur une Cooper S.
 3. Sinon, retrouver les mêmes tables avec `outils/trouver_tables.py`, à partir d'un fichier de
    référence (alignement des appels de tables du code, voir `structure-des-tables.md`).
-4. Ne passer une table dans `xdf/EMS2K_R50.xdf` qu'une fois vérifiée sur notre lecture.
+4. Ne passer une table dans `data/XDF/EMS2K_R50.xdf` qu'une fois vérifiée sur notre lecture.

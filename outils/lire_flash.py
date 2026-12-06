@@ -37,7 +37,7 @@ outils de reprogrammation. Le script écrit donc deux fichiers :
     <date>_EMS2K_brut.bin  dans l'ordre de lecture (offset = adresse - début) ;
     <date>_EMS2K_full.bin  offset = adresse modulo 0x80000 (0x70000-0x7FFFF = calibration).
 et dit lequel contient la table du CRC-16/ARC à 0x11232, puis contrôle les trois sommes de
-contrôle (docs/memoire-et-checksums.md).
+contrôle (data/docs/memoire-et-checksums.md).
 
 Chaque bloc est lu deux fois, et gardé seulement si les deux lectures sont identiques. La lecture
 reprend où elle s'était arrêtée (fichier .etat à côté).
@@ -187,7 +187,7 @@ class Ds2:
         return donnees
 
 
-# --- contrôles de l'image (algorithme décrit dans docs/memoire-et-checksums.md) ---------------
+# --- contrôles de l'image (algorithme décrit dans data/docs/memoire-et-checksums.md) ---------------
 
 def table_arc() -> list[int]:
     table = []

@@ -4,7 +4,7 @@
 
 Lit les 512 Ko de flash de l'EMS2000 avec le service `READ_MEMORY` du fichier BMW `EMS2K.prg`,
 rejoué directement en DS2 sur le câble K+DCAN. Le format des télégrammes est décrit en tête du
-script et dans `docs/memoire-et-checksums.md`.
+script et dans `data/docs/memoire-et-checksums.md`.
 
 Sur Monstera (Windows), avec Python 3 :
 
@@ -60,7 +60,7 @@ Construit le catalogue des tables des deux images à partir du code (`ems2k_tabl
 les deux suites d'appels et donne, pour chaque table nommée de la référence, son adresse dans la
 lecture, sa forme et ses axes. La référence nommée est le logiciel 740904003NST2 (fichier
 « 07547301 » de nefariousmotorsports, hors dépôt). `--tout` liste toutes les tables alignées.
-Ne lit que les fichiers, n'écrit rien. Méthode : `docs/structure-des-tables.md`.
+Ne lit que les fichiers, n'écrit rien. Méthode : `data/docs/structure-des-tables.md`.
 
 ## `remettre_en_ordre_29f400.py` : lecture faite directement sur la puce
 

@@ -10,7 +10,7 @@ tables dans le même ordre ; une table alignée garde sa fonction, même si elle
 d'adresse. On contrôle ensuite chaque correspondance : mêmes dimensions, axes de même forme.
 
 Les tables nommées (NOMMEES) sont données aux adresses du logiciel 740904003NST2 : ce sont
-les seules qu'on a identifiées (voir docs/cartographies-connues.md). Le script n'écrit rien
+les seules qu'on a identifiées (voir data/docs/cartographies-connues.md). Le script n'écrit rien
 dans les images.
 """
 from __future__ import annotations

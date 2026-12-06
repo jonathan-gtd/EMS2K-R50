@@ -1,6 +1,6 @@
 """Catalogue des tables d'une image EMS2000 (512 Ko), retrouvé à partir du code C167.
 
-Principe (relevé sur les lectures de référence, voir docs/structure-des-tables.md) :
+Principe (relevé sur les lectures de référence, voir data/docs/structure-des-tables.md) :
 
 - Le code charge une table dans deux registres, décalage puis page de 16 Ko :
   `MOV Rn,#décalage` (E6 Fn) puis `MOV Rn+1,#page` (E6 Fn+1), page 0x1C à 0x1F
