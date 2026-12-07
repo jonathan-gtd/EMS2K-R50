@@ -145,3 +145,21 @@ vraie DME) :
    d'enregistrements, adresses couvertes (doit être 0x070000-0x07FFFF).
 5. WinKFP : version, mode Expert, et si une programmation « données seules » de l'EMS2K est
    proposée.
+
+## Essai à blanc sur la Mini (07/12/2026)
+
+`ecrire_calibration.py --origine --a-blanc` depuis Monstera (câble K+DCAN, COM1), batterie à 14,6 V
+sur chargeur :
+
+- 8 blocs témoins du programme et du démarrage identiques à la lecture ; calibration de la DME =
+  celle de la lecture.
+- `10 85 01` → `50 85 01` : session de programmation ouverte.
+- `27 07` → `67 07 FE B9` (graine 0xFEB9) ; `27 08 F0 CF` (clé calculée par `cle()`) →
+  `67 08 34` : **clé acceptée du premier coup**, l'algorithme du mode 7 est juste sur la vraie DME.
+- `31 03` → `71 03 BB E0` : état 0xBBE0. Le bit 6 (« DME verrouillée ») est levé alors que la clé
+  vient d'être acceptée : soit ce bit a le sens inverse, soit l'ordre des deux octets n'est pas
+  celui qu'on suppose. À trancher avant de s'appuyer sur ce bit ; les autres (logiciel, sommes,
+  calibration corrects) sont cohérents avec une DME saine.
+- `11 01` → `51` : DME redémarrée, elle répond normalement ensuite (IDENT et `READ_MEMORY`).
+
+Rien n'a été effacé ni écrit.
