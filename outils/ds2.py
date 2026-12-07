@@ -50,6 +50,12 @@ class ErreurDs2(Exception):
     pass
 
 
+class EnvoiCoupe(ErreurDs2):
+    """Le télégramme n'est pas parti en entier (écho tronqué) et la DME n'a pas répondu : elle ne
+    l'a pas reçu, on peut le renvoyer. Vu sur Monstera le 07/12/2026 (192 octets sur 256, multiple
+    des paquets USB de 64 octets)."""
+
+
 class RefusDme(ErreurDs2):
     def __init__(self, service: int, code: int):
         self.service = service
@@ -89,6 +95,7 @@ class Ds2:
         self.journal = journal
         self.derniere_reponse = 0.0
         self.trace = False  # chaque télégramme dans le journal
+        self.echos_douteux = 0
 
     def fermer(self) -> None:
         self.ser.close()
@@ -101,6 +108,21 @@ class Ds2:
         return bytes(buf)
 
     def echange(self, donnees: bytes, attente: float = ATTENTE_REPONSE, attente_max: float = 60.0) -> bytes:
+        """Comme _echange, et renvoie le télégramme quand la DME ne l'a pas reçu (EnvoiCoupe) :
+        coupures de quelques secondes du câble vues sur Monstera le 07/12/2026, sans que le port
+        USB disparaisse. Jusqu'à 5 renvois, après 1, 2, 4, 8 puis 15 s."""
+        for pause in (1, 2, 4, 8, 15, None):
+            try:
+                return self._echange(donnees, attente, attente_max)
+            except EnvoiCoupe as err:
+                if pause is None:
+                    raise
+                self.journal.write(f"{time.strftime('%H:%M:%S')} {err} : la DME n'a rien reçu, "
+                                   f"renvoi dans {pause} s\n")
+                time.sleep(pause)
+        raise AssertionError("inatteignable")
+
+    def _echange(self, donnees: bytes, attente: float = ATTENTE_REPONSE, attente_max: float = 60.0) -> bytes:
         """Envoie un télégramme, renvoie les données de la réponse (sans en-tête ni xor).
 
         [attente] : délai de chaque réponse ; [attente_max] : durée totale acceptée tant que la
@@ -116,12 +138,25 @@ class Ds2:
         if self.trace:
             self.journal.write(f"  > {hexa(tel[:16])}{' …' if len(tel) > 16 else ''} ({len(tel)} octets)\n")
         echo = self._lire(len(tel), len(tel) * OCTET + 0.5)
+        if len(echo) < len(tel):  # écho en retard (latence USB, Windows) : on lui laisse 1 s de plus
+            echo += self._lire(len(tel) - len(echo), 1.0)
+        echo_douteux = None
         if echo != tel:
-            raise ErreurDs2(f"écho incorrect : envoyé {hexa(tel[:12])}…, relu {hexa(echo[:12])}…")
+            i = next((k for k in range(min(len(echo), len(tel))) if echo[k] != tel[k]), min(len(echo), len(tel)))
+            echo_douteux = (f"écho incorrect : {len(echo)}/{len(tel)} octets relus, premier écart à l'octet {i} "
+                            f"(envoyé {hexa(tel[i:i + 4])}, relu {hexa(echo[i:i + 4])})")
+            if self.trace:
+                self.journal.write(f"  ! {echo_douteux}\n")
+            # La DME contrôle la somme XOR du télégramme : on attend sa réponse. Elle seule dit si
+            # le télégramme est arrivé entier ; un refus ou un silence arrête tout plus bas.
         debut = time.monotonic()
         while True:
             tete = self._lire(4, attente)
             if len(tete) < 4:
+                if echo_douteux and len(echo) < len(tel) and not tete:
+                    raise EnvoiCoupe(f"{echo_douteux}, puis pas de réponse")
+                if echo_douteux:
+                    raise ErreurDs2(f"{echo_douteux}, puis pas de réponse (reçu {hexa(tete)})")
                 raise ErreurDs2(f"pas de réponse à {hexa(tel[:12])} (reçu {hexa(tete)})")
             if tete[:3] != bytes([FORMAT, TESTEUR, DME]):
                 self._lire(300, 0.2)
@@ -145,6 +180,9 @@ class Ds2:
                 raise RefusDme(corps[1], corps[2])
             if not corps or corps[0] != donnees[0] + 0x40:
                 raise ErreurDs2(f"réponse inattendue à {hexa(donnees[:8])} : {hexa(corps[:12])}")
+            if echo_douteux:
+                self.echos_douteux += 1
+                self.journal.write(f"{time.strftime('%H:%M:%S')} {echo_douteux}, mais la DME a accepté le télégramme\n")
             return corps
 
     # --- services lus dans les jobs de EMS2K.prg -----------------------------------------------

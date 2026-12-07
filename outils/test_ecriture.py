@@ -149,7 +149,11 @@ class Essais(unittest.TestCase):
         self.assertEqual(code, 0, sortie)
         self.assertIn("ÉCRITURE RÉUSSIE", sortie)
         self.assertEqual(bytes(d.flash), self.origine)
-        self.assertEqual(self.services(d).count(0x36), 263)
+        # un téléchargement par morceau de 4 Ko non vide de 0x70000-0x7EFFF, 32 blocs de 128 octets
+        pleins = sum(self.origine[a:a + 0x1000] != b"\xFF" * 0x1000 for a in range(0x70000, 0x7F000, 0x1000))
+        self.assertEqual(self.services(d).count(0x34), pleins)
+        self.assertEqual(self.services(d).count(0x37), pleins)
+        self.assertEqual(self.services(d).count(0x36), 32 * pleins)
 
     def test_ecriture_image_modifiee(self):
         img = modifiee(self.origine)
@@ -195,11 +199,19 @@ class Essais(unittest.TestCase):
         self.assertIn("--origine", sortie)
         self.assertNotEqual(bytes(d.flash[0x70000:0x80000]), self.origine[0x70000:0x80000])
         # la DME répond de nouveau (câble rebranché) avec sa flash à moitié écrite : on réécrit l'origine
-        d2 = self.dme(bytes(d.flash))
+        d2 = self.dme(bytes(d.flash), cle_cal=self.origine[0x7F000:0x80000])
         code, sortie = self.lancer(d2, "--origine")
         self.assertEqual(code, 0, sortie)
         self.assertIn("effacée", sortie)  # état constaté avant l'écriture
         self.assertEqual(bytes(d2.flash), self.origine)
+
+    def test_effacement_refuse_apres_interruption(self):
+        d = self.dme()
+        d.ecrite_depuis_reset = True  # un téléchargement précédent a été coupé
+        code, sortie = self.lancer(d, "--origine")
+        self.assertEqual(code, 0, sortie)
+        self.assertIn("redémarrage de la DME (11 01)", sortie)
+        self.assertEqual(bytes(d.flash), self.origine)
 
 
 # --- la vraie lecture de la Mini, si elle est là (lectures/ est hors git) ----------------------------

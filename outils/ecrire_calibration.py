@@ -66,8 +66,10 @@ from lire_flash import TAILLE_FICHIER, a_la_table_crc, crc_arc, entete_calibrati
 CAL_DEBUT = 0x70000  # dans le fichier
 CAL_FIN = 0x7FFFF  # incluse
 CAL_ADRESSE_DME = 0x070000
+MORCEAU = 0x1000  # une demande de téléchargement (34) par morceau de 4 Ko
+ZONE_ECRITE = 0xF000  # 0x070000-0x07EFFF ; 0x07F000-0x07FFFF est à la DME (clé de calibration)
 CAL_TAILLE = 0x10000
-BLOC_ECRITURE = 250
+BLOC_ECRITURE = 128  # la DME en accepte 250 (74 FB) ; 128 limite la casse quand l'USB coupe un envoi
 BLOC_LECTURE = 254
 TENSION_MIN = 12.5
 
@@ -180,7 +182,10 @@ def corriger_somme(img: bytes, lecture: bytes) -> bytes:
 
 
 def comparer(lecture: bytes, img: bytes) -> list[tuple[int, int]]:
-    """Plages modifiées de la calibration ; refus si un octet change hors de la calibration."""
+    """Plages modifiées de la calibration ; refus si un octet change hors de la calibration ou
+    dans la zone de la DME (0x7F000-0x7FFFF, qu'elle écrit elle-même)."""
+    if img[CAL_DEBUT + ZONE_ECRITE:CAL_FIN + 1] != lecture[CAL_DEBUT + ZONE_ECRITE:CAL_FIN + 1]:
+        raise Refus("l'image change 0x7F000-0x7FFFF : zone de la DME (clé de calibration), non inscriptible")
     hors = [i for i in range(TAILLE_FICHIER) if (i < CAL_DEBUT or i > CAL_FIN) and lecture[i] != img[i]]
     if hors:
         raise Refus(f"{len(hors)} octets diffèrent hors de la calibration (premier à {hors[0]:#07x}) : "
@@ -236,7 +241,7 @@ class Dme:
                               taille >> 16, (taille >> 8) & 0xFF, taille & 0xFF]), attente=5.0)
 
     def transfert(self, donnees: bytes) -> None:
-        self.l.echange(bytes([0x36]) + donnees, attente=5.0, attente_max=30.0)
+        self.l.echange(bytes([0x36]) + donnees, attente=5.0, attente_max=30.0)  # renvois : Ds2.echange
 
     def fin_transfert(self) -> None:
         self.l.echange(bytes([0x37]), attente=5.0, attente_max=60.0)
@@ -309,18 +314,45 @@ def etat_calibration(dme: Dme, lecture: bytes, img: bytes) -> str:
 
 def ecrire(dme: Dme, cal: bytes, note) -> None:
     note("effacement de la calibration (31 01)…")
-    dme.effacer_calibration()
+    try:
+        dme.effacer_calibration()
+    except RefusDme as err:
+        if err.code != 0x22:
+            raise
+        # après un téléchargement interrompu, la DME refuse un nouvel effacement (7F 31 22) tant
+        # qu'elle n'a pas redémarré (essai du 07/12/2026)
+        note(f"{err} : téléchargement précédent resté ouvert, redémarrage de la DME (11 01)")
+        dme.reset()
+        for _ in range(10):
+            time.sleep(2)
+            try:
+                dme.l.ident()
+                break
+            except ErreurDs2:
+                continue
+        dme.session_programmation()
+        dme.acces(7)
+        note("DME redémarrée, session de programmation et accès de sécurité rouverts")
+        dme.effacer_calibration()
     note("calibration effacée ; à partir d'ici, ne pas couper le contact")
-    dme.demande_telechargement(CAL_ADRESSE_DME, CAL_TAILLE)
-    blocs = range(0, CAL_TAILLE, BLOC_ECRITURE)
+    # Règles de la vraie DME (07/12/2026) : une demande de téléchargement (34) touchant
+    # 0x07F000-0x07FFFF est refusée (7F 34 40) : cette zone est à la DME, qui y écrit elle-même la
+    # clé de la calibration (0x07F7F0) au contrôle 31 02. On écrit 0x070000-0x07EFFF par morceaux
+    # de 4 Ko, chacun 34 / 36… / 37 ; les morceaux tout à FF (déjà effacés) sont sautés.
+    morceaux = [off for off in range(0, ZONE_ECRITE, MORCEAU) if cal[off:off + MORCEAU] != b"\xFF" * MORCEAU]
+    total = len(morceaux) * (MORCEAU // BLOC_ECRITURE)
     t0 = time.monotonic()
-    for n, off in enumerate(blocs, 1):
-        dme.transfert(cal[off:off + BLOC_ECRITURE])
-        if n % 25 == 0 or n == len(blocs):
-            reste = (len(blocs) - n) * (time.monotonic() - t0) / n
-            note(f"bloc {n}/{len(blocs)}, encore environ {reste:.0f} s")
-    dme.fin_transfert()
-    note("transfert terminé (37)")
+    n = 0
+    for off in morceaux:
+        dme.demande_telechargement(CAL_ADRESSE_DME + off, MORCEAU)
+        for k in range(off, off + MORCEAU, BLOC_ECRITURE):
+            dme.transfert(cal[k:k + BLOC_ECRITURE])
+            n += 1
+            if n % 64 == 0 or n == total:
+                reste = (total - n) * (time.monotonic() - t0) / n
+                note(f"bloc {n}/{total}, encore environ {reste:.0f} s")
+        dme.fin_transfert()
+    note(f"transfert terminé : {len(morceaux)} morceaux de 4 Ko, {ZONE_ECRITE // MORCEAU - len(morceaux)} vides sautés")
 
 
 def verifier_ecriture(dme: Dme, cal: bytes, note) -> None:

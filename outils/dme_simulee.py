@@ -32,7 +32,8 @@ def adresse_vers_fichier(adresse: int) -> int:
 
 
 class DmeSimulee:
-    def __init__(self, image: bytes, *, tension: float = 13.8, lecture_protegee: bool = False):
+    def __init__(self, image: bytes, *, tension: float = 13.8, lecture_protegee: bool = False,
+                 cle_cal: bytes | None = None):
         self.flash = bytearray(image)
         self.tension = tension
         self.lecture_protegee = lecture_protegee
@@ -40,6 +41,10 @@ class DmeSimulee:
         self.deverrouillee = False
         self.graine = 0
         self.telechargement: list[int] | None = None  # [adresse fichier, octets restants]
+        self.ecrite_depuis_reset = False  # un 36 accepté depuis le dernier 11 01
+        # zone 0x7F000-0x7FFFF que la DME réécrit elle-même au 31 02 (clé de calibration) ; par
+        # défaut celle de l'image de départ
+        self.cle_cal = cle_cal if cle_cal is not None else bytes(image[0x7F000:0x80000])
         self.effacee = False
         self.refus: dict[int, int] = {}  # service -> code négatif (une fois)
         self.couper_apres: int | None = None  # nombre de transferts 36 avant de ne plus répondre
@@ -131,11 +136,16 @@ class DmeSimulee:
             if not self.deverrouillee:
                 return self._non(s, 0x33)
             if d[1] == 0x01:  # DATA_LOESCHEN
+                if self.ecrite_depuis_reset:  # comme la vraie DME après un téléchargement interrompu
+                    return self._non(s, 0x22)
                 self.flash[CAL[0]:CAL[1] + 1] = b"\xFF" * (CAL[1] - CAL[0] + 1)
                 self.effacee = True
                 return [bytes([0x7F, 0x31, 0x78]), bytes([0x7F, 0x31, 0x78]), bytes([0x71, 0x01])]
-            if d[1] == 0x02:  # CHECK_REPROG_DEPENDING
-                return [bytes([0x71, 0x02])] if self.calibration_juste() else self._non(s, 0x22)
+            if d[1] == 0x02:  # CHECK_REPROG_DEPENDING : la DME réécrit sa clé (0x7F000-0x7FFFF)
+                if not self.calibration_juste():
+                    return self._non(s, 0x22)
+                self.flash[CAL[0] + 0xF000:CAL[1] + 1] = self.cle_cal
+                return [bytes([0x71, 0x02])]
             if d[1] == 0x03:  # REPORT_REPROG_STATUS
                 v = (1 << 5) | (1 << 7) | (1 << 8) | (1 << 11)
                 v |= (1 << 12) if self.calibration_juste() else (1 << 2)
@@ -146,10 +156,14 @@ class DmeSimulee:
                 return self._non(s, 0x22)
             adresse = (d[1] << 16) | (d[2] << 8) | d[3]
             taille = (d[5] << 16) | (d[6] << 8) | d[7]
-            if adresse != 0x070000 or taille != 0x10000:
+            # comme la vraie DME (07/12/2026) : 32 Ko au plus par demande, sinon 7F 34 40 ;
+            # taille 0 = demande de la longueur de bloc (BLOCKLAENGE_MAX), réponse 74 FB
+            if taille > 0x8000 or adresse + max(taille, 1) > 0x07F000:
+                return self._non(s, 0x40)  # 0x07F000-0x07FFFF : zone de la DME
+            if not 0x070000 <= adresse or adresse + taille > 0x080000:
                 return self._non(s, 0x31)
-            self.telechargement = [CAL[0], taille]
-            return [bytes([0x74])]
+            self.telechargement = [CAL[0] + adresse - 0x070000, taille]
+            return [bytes([0x74, 0xFB])]
         if s == 0x36:
             if self.telechargement is None:
                 return self._non(s, 0x22)
@@ -161,16 +175,21 @@ class DmeSimulee:
             a, reste = self.telechargement
             if len(data) > reste:
                 return self._non(s, 0x31)
+            if any(b != 0xFF for b in self.flash[a:a + len(data)]):
+                return self._non(s, 0x72)  # flash non effacée à cet endroit
             self.flash[a:a + len(data)] = data
+            self.ecrite_depuis_reset = True
             self.telechargement = [a + len(data), reste - len(data)]
             return [bytes([0x76])]
         if s == 0x37:
-            if self.telechargement is None or self.telechargement[1] != 0:
+            if self.telechargement is None:
                 return self._non(s, 0x22)
+            if self.telechargement[1] != 0:
+                return self._non(s, 0x79)  # comme la vraie DME : octets annoncés non reçus
             self.telechargement = None
-            self.effacee = False
             return [bytes([0x77])]
         if s == 0x11:
+            self.ecrite_depuis_reset = False
             self.session = 0x81
             self.deverrouillee = False
             self.telechargement = None
@@ -223,10 +242,10 @@ def image_synthese(graine: int = 1, logiciel: bytes = b"740904003EHA5") -> bytes
     _poser_pointeur(img, 0x77FE4, 0x70000)
     _poser_pointeur(img, 0x77FE8, 0x77FDF)
     _poser_pointeur(img, 0x77FEC, 0x78000)
-    _poser_pointeur(img, 0x77FF0, 0x7FFFF)
+    _poser_pointeur(img, 0x77FF0, 0x7EFFF)  # comme la Mini : la somme s'arrête avant la zone de la DME
     _poser_mot(img, 0x3ED4, crc_arc(img, mot(img, 0x3FE6), [(0x00000, 0x03ECF)]))
     _poser_mot(img, 0x10010, crc_arc(img, mot(img, 0x10B80), [(0x10100, 0x6FFFF)]))
-    _poser_mot(img, 0x77FE0, crc_arc(img, mot(img, 0x10B90), [(0x70000, 0x77FDF), (0x78000, 0x7FFFF)]))
+    _poser_mot(img, 0x77FE0, crc_arc(img, mot(img, 0x10B90), [(0x70000, 0x77FDF), (0x78000, 0x7EFFF)]))
     out = bytes(img)
     assert all(c == r for c, r in sommes(out).values()), "image de synthèse : sommes fausses"
     return out

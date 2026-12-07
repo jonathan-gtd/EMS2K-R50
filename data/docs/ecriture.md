@@ -163,3 +163,29 @@ sur chargeur :
 - `11 01` → `51` : DME redémarrée, elle répond normalement ensuite (IDENT et `READ_MEMORY`).
 
 Rien n'a été effacé ni écrit.
+
+## Réécriture de l'origine sur la Mini (07/12/2026)
+
+Calibration d'origine réécrite puis relue, **identique octet pour octet** à la lecture ;
+`31 02` → `71 02`, état `31 03` 0xBBA0, DME redémarrée en marche normale. Ce que la vraie DME
+impose, et que les jobs ne disaient pas :
+
+- **Zone 0x07F000-0x07FFFF à la DME.** Toute demande de téléchargement (`34`) qui la touche est
+  refusée `7F 34 40` (« HERUNTERLADEN NICHT AKZEPTIERT »), d'où les refus de 64 Ko et de
+  0x078000 + 32 Ko. La DME y écrit elle-même, au contrôle `31 02`, la clé de calibration
+  `42 24 48 90` en 0x07F7F0 (bit 14 de `31 03`, « clé de la calibration non écrite », jusque-là).
+  Seule 0x070000-0x07EFFF s'écrit ; la somme de calibration s'arrête d'ailleurs à 0x7EF65.
+- **Demandes de téléchargement** : 0x8000 à 0x070000 accepté, 0x1000 partout accepté ; taille 0
+  = longueur de bloc (`74 FB`, comme `BLOCKLAENGE_MAX`). Le script écrit par morceaux de 4 Ko
+  (34 / 32 × 36 de 128 octets / 37), en sautant les morceaux tout à FF.
+- **Après un téléchargement interrompu**, `31 01` est refusé `7F 31 22` jusqu'à un `11 01` ; la
+  DME redémarre et répond (calibration incomplète, programme intact). Le script le fait seul.
+- **`37` avant d'avoir reçu les octets annoncés** : `7F 37 79`.
+- **Câble K+DCAN sur Monstera** : coupures de quelques secondes toutes les 2 à 3 minutes (écho
+  tronqué à 192 octets, puis plus rien), sans que le port USB disparaisse. `ds2.py` renvoie un
+  télégramme quand l'écho est tronqué et que la DME n'a rien répondu (elle ne l'a pas reçu).
+- Le passage par le logiciel de démarrage (`SWITCH_TO_BOOT`) n'a pas été nécessaire.
+
+Les SGBD de programmation `02EMS2K` / `07EMS2K` / `08EMS2K` de WinKFP produisent les mêmes
+télégrammes que `EMS2K.prg` (`31 01` pour `FLASH_LOESCHEN` 1, `34 <adresse> 00 <taille>` tiré
+du tampon WinKFP, octets 17-19 et 13-15).
