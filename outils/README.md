@@ -105,3 +105,40 @@ octet n'a changé hors des tables visées.
     python -I outils/appliquer_e85.py <référence EHA5> <lecture d'origine> <sortie>
 
 Essayé sur EHA5 et EST5 (sorties hors git) ; rien n'a été écrit dans une DME.
+
+## `ecrire_calibration.py` : écriture de la calibration
+
+Efface et réécrit la calibration seule (64 Ko à l'adresse 0x070000 de la DME) avec les services
+de programmation du fichier BMW `EMS2K.prg`, rejoués en DS2 sur le câble comme la lecture
+(transport commun : `ds2.py`). La clé de `SEED_KEY` est calculée par le script : algorithme
+retrouvé dans le job et vérifié sur les 65 536 graines (`data/docs/ecriture.md`).
+
+```
+py ecrire_calibration.py --port COM5 --lecture ..\lectures\<date>_EMS2K_full.bin --origine --a-blanc
+py ecrire_calibration.py --port COM5 --lecture ..\lectures\<date>_EMS2K_full.bin --origine
+py ecrire_calibration.py --port COM5 --lecture ..\lectures\<date>_EMS2K_full.bin --image E85_v1.bin
+```
+
+- `--lecture` : la lecture complète d'origine de **cette** DME, jamais modifiée.
+- `--origine` : réécrit la calibration de la lecture à l'identique (premier essai conseillé) ;
+  `--image` : écrit la calibration d'une image modifiée ; `--corriger-somme` recalcule sa somme.
+- `--a-blanc` : session de programmation, clé et contrôles, sans effacer ni écrire.
+- Refuse : image invalide (taille, table CRC, sommes), autre logiciel, un octet changé hors de
+  la calibration, blocs du programme relus dans la DME différents de la lecture, tension sous
+  12,5 V, confirmation autre que `ECRIRE`.
+- Après écriture : contrôle par la DME (`31 02`), état (`31 03`), relecture de la calibration
+  comparée octet par octet, redémarrage (`11 01`).
+- Journal de chaque télégramme et copie de l'image écrite dans `lectures/` (hors git).
+- En cas d'échec après l'effacement, le script affiche la commande pour réécrire l'origine.
+
+Essayé seulement contre la DME simulée, jamais sur la voiture.
+
+## `dme_simulee.py`, `test_ecriture.py` : essais sans voiture
+
+`dme_simulee.py` : fausse DME sur pseudo-terminal (écho du câble, services de lecture et de
+programmation, clé, refus, coupure au milieu d'un transfert) et image EMS2000 de synthèse aux
+sommes justes, sans aucune donnée BMW.
+
+```
+python3 -m unittest outils/test_ecriture.py -v
+```

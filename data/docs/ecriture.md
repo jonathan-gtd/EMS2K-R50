@@ -88,8 +88,40 @@ lecture de référence ; jamais essayé sur un vrai `.0DA` d'EMS2000.
    `FLASH_SCHREIBEN` × 263 (250 octets, dernier bloc partiel selon `BLOCKLAENGE_MAX`),
    `FLASH_SCHREIBEN_ENDE`, `CHECK_REPROG_DEPENDING`, `SG_RESET`. Ne dépend d'aucun `.0DA`,
    seulement de la lecture. Le SGBD calcule la clé et gère les temps.
-3. **Script Python direct** (comme `outils/lire_flash.py`) : possible, mais il faudrait
-   recopier l'algorithme de clé du SGBD ; le chemin 2 l'évite.
+3. **Script Python direct** : `outils/ecrire_calibration.py`, les mêmes services rejoués sur le
+   câble comme `outils/lire_flash.py`, avec la clé recalculée (voir plus bas). Chemin retenu :
+   ni WinKFP, ni `.0DA`, ni EDIABAS.
+
+## Clé de `SEED_KEY` (mode 7)
+
+Retrouvée en suivant l'exécution du job `SEED_KEY` de `EMS2K.prg` par l'interpréteur EDIABAS
+de BimmerData (trace des instructions entre la réception de la graine et l'envoi de la clé),
+puis réécrite dans `ecrire_calibration.cle()` :
+
+- la graine fait 2 octets (`67 07 <graine>`), la clé aussi (`27 08 <clé>`) ;
+- un registre de 16 bits part de la graine ;
+- nombre de tours : les 4 bits faibles de l'octet fort de la graine, OU exclusif 4, plus 5
+  (de 5 à 20 tours) ;
+- à chaque tour, le bit entrant est le OU exclusif des bits 14, 6, 5, 1 et 0 ; le registre est
+  décalé d'un rang vers la gauche, gardé sur 16 bits, et le bit entrant prend le rang 0 ;
+- la clé est la valeur finale du registre.
+
+Preuve : le job a été exécuté pour **les 65 536 graines possibles** contre une DME simulée qui
+renvoie la graine et note la clé reçue ; la fonction Python donne la même clé pour toutes.
+Le mode 3 donne d'autres clés et n'est pas utilisé.
+
+## Réponses attendues par les jobs
+
+Relevées en faisant répondre la DME simulée de différentes façons (pas encore vues sur une
+vraie DME) :
+
+| Service | Réponse | Lecture du job |
+|---|---|---|
+| `31 01` effacement | `7F 31 78` (en attente) répété, puis `71 01` | OKAY à la réponse finale |
+| `36` transfert | `76` | 250 octets par bloc ; un bloc plus court (36 octets) passe aussi |
+| `31 02` contrôle | `71 02` (octets suivants ignorés) | OKAY ; `7F 31 22` = condition non remplie |
+| `21 13` tension (`STATUS_UBATT`) | `61 13 <enregistrement>` | octet 22 de l'enregistrement × 28,8 / 255 V |
+| `31 03` état | `71 03 <mot, poids fort d'abord>` | bits de `REPROG_STATUS` (5 = cohérent, 12 = calibration correcte, 2 = erreur de calibration…) |
 
 ## Retour arrière
 
