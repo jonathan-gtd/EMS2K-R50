@@ -63,6 +63,7 @@ comme candidates avant cette analyse, ne font pas partie du calcul d'injection s
 | 740902003EHC2 | Mini Cooper R50 (115 ch) | [RMF] |
 | 111441901203EHC3 | EMS2000 (modèle non précisé), XDF de 466 tables et 105 constantes, non publié | [AT] |
 | 740904003EHM2 | Cooper W10 : liste de 36 cartographies WinOLS d'adriancl (noms seulement) et trois captures d'avance | [NEF] |
+| **740A08003EHM2** | **la Mini de ce dépôt** (Cooper W10), lecture du 07/12/2026 ; trois sommes justes ; adresses ci-dessous | lecture |
 | 740904003EHA5 | Cooper W10 2003 automatique, lecture puce d'adriancl remise en ordre ; trois sommes justes | [NEF] |
 | 740904003NST2 | fichier « 07547301 » (USA, manuelle) ; trois sommes justes | [NEF] NolanD |
 | 740904003EST5 | Cooper S manuelle, « 07542750 » ; trois sommes justes | [NEF] OKCZ |
@@ -131,3 +132,26 @@ One et Cooper, à des adresses différentes ([RMF]).
 3. Sinon, retrouver les mêmes tables avec `outils/trouver_tables.py`, à partir d'un fichier de
    référence (alignement des appels de tables du code, voir `structure-des-tables.md`).
 4. Ne passer une table dans `data/XDF/EMS2K_R50.xdf` qu'une fois vérifiée sur notre lecture.
+
+## Adresses de la Mini (740A08003EHM2), lecture du 07/12/2026
+
+Retrouvées par `outils/tables_demarrage.py` à partir de 740904003EHA5. Les valeurs sont celles
+de l'EHA5, sauf la mise en température 2, de 8 × 7 au lieu de 6 × 6.
+
+| Table | EHA5 | Mini EHM2 |
+|---|---|---|
+| constante d'injecteur | 0x70D02 | 0x7117A |
+| temps d'injection minimal | 0x70D32 | 0x711E0 |
+| carburant principal (remplissage) | 0x7C494 | 0x7C590 |
+| temps morts | 0x7C484 | 0x7C428 |
+| lancement, axe température d'eau | 0x74142 | 0x7546B |
+| lancement, courbes principale, A, D, C, B | 0x7DF8C, 0x7DF9C, 0x7DFAC, 0x7DFBC, 0x7DFCC | 0x75E5A, 0x75E6A, 0x75E7A, 0x75E8A, 0x75E9A |
+| après-démarrage, amplitude auto / manuelle | 0x774B8 / 0x77518 | 0x7C438 / 0x7C4B0 |
+| après-démarrage, axes air / eau | 0x745D1 / 0x745DA | 0x7552E / 0x754B1 |
+| mise en température 1 (E532) | 0x7C42C | 0x7C392 |
+| mise en température 2 (E530) | 0x7C8F4 | 0x7CCE0 |
+| pleine charge, plafond / pas de montée | 0x70D08 / 0x70D06 | 0x71180 / 0x7117E |
+| somme de la calibration | 0x77FE0 | 0x7EFD8 |
+
+Non retrouvées sur la Mini : pleine charge (carte), seuil d'eau de la mise en température 1. Les
+cartes d'avance du XDF sont encore aux adresses EHA5 : à reprendre pour la Mini.

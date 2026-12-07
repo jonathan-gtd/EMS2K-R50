@@ -2,7 +2,7 @@
 
 Les tables sont retrouvées dans la lecture par `tables_demarrage.py` (signature de code, à partir
 de la référence 740904003EHA5). Le script refuse d'écrire si une seule table manque, recalcule la
-somme de la calibration (0x77FE0), revérifie les trois sommes et contrôle qu'aucun octet n'a
+somme de la calibration (emplacement pointé par 0x10BB8), revérifie les trois sommes et contrôle qu'aucun octet n'a
 changé hors des tables visées et de la somme.
 
 Usage : python -I outils/appliquer_e85.py <référence EHA5> <lecture d'origine> <sortie>
@@ -113,8 +113,9 @@ def appliquer(ref: bytes, src: bytes) -> tuple[bytearray, list[tuple[int, int]]]
     calc, _ = lf.sommes(bytes(img))["calibration"]
     if calc < 0:
         raise SystemExit("en-tête de la somme de calibration non reconnu")
-    struct.pack_into("<H", img, 0x77FE0, calc)
-    zones.append((0x77FE0, 0x77FE1))
+    h = lf.entete_calibration(bytes(img))
+    struct.pack_into("<H", img, h, calc)
+    zones.append((h, h + 1))
     return img, zones
 
 

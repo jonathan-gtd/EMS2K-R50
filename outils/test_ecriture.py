@@ -202,5 +202,26 @@ class Essais(unittest.TestCase):
         self.assertEqual(bytes(d2.flash), self.origine)
 
 
+# --- la vraie lecture de la Mini, si elle est là (lectures/ est hors git) ----------------------------
+
+VRAIE_LECTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lectures", "2026-12-07_EMS2K_full.bin")
+
+
+@unittest.skipUnless(os.path.exists(VRAIE_LECTURE), "pas de lecture de la Mini dans lectures/")
+class VraieLecture(Essais):
+    """Mêmes passages contre la lecture de la Mini (EHM2, en-tête de calibration à 0x7EFD8)."""
+
+    def setUp(self):
+        super().setUp()
+        with open(VRAIE_LECTURE, "rb") as f:
+            self.origine = f.read()
+        self.lecture = self.fichier("lecture.bin", self.origine)
+
+    def test_somme_ailleurs_qu_en_77fe0(self):
+        img = modifiee(self.origine)
+        self.assertTrue(all(c == r for c, r in sommes(img).values()))
+        self.assertEqual(img[0x77FE0:0x78000], self.origine[0x77FE0:0x78000])
+
+
 if __name__ == "__main__":
     unittest.main()

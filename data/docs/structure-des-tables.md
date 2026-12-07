@@ -24,6 +24,14 @@ Pour une table, le code charge deux registres puis appelle une routine du segmen
 Adresse de la table = page × 0x4000 + (décalage & 0x3FFF). On retrouve ainsi environ 630 appels
 et 510 tables distinctes dans chaque logiciel.
 
+Les adresses de routine ci-dessous sont celles des logiciels 740904003 (EHA5, EST5, NST2, EWS5).
+Dans **740A08003EHM2** (la Mini), toute la bibliothèque est **0x2F0 plus loin** (0x2170 → 0x2460,
+0x2380 → 0x2670…), sauf d'autres routines comme 0x3A9A (→ 0x3AD6). `ems2k_tables.decalage_routines`
+trouve ce décalage seul, par le nombre d'appels des huit routines connues, et le catalogue ramène
+chaque appel aux adresses de référence. `tables_demarrage.py` ajoute un dernier recours : signature
+courte sans les routines appelées ni le numéro de bit des BCLR/BSET, gardée si elle tombe exactement
+là où l'attend le repère voisin déjà trouvé.
+
 ## Routines
 
 | Routine (segment 0x0A) | Rôle | Format des données |

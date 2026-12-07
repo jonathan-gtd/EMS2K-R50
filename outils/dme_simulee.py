@@ -199,7 +199,7 @@ def _poser_pointeur(img: bytearray, i: int, adresse: int) -> None:
 
 
 def image_synthese(graine: int = 1, logiciel: bytes = b"740904003EHA5") -> bytes:
-    """512 Ko aléatoires portant la table CRC-16/ARC à 0x11232 et les trois en-têtes de sommes
+    """512 Ko aléatoires portant la table CRC-16/ARC à 0x11232 (disposition EHA5) et les trois en-têtes de sommes
     aux emplacements de l'EMS2000 (data/docs/memoire-et-checksums.md), sommes justes."""
     rnd = random.Random(graine)
     img = bytearray(rnd.getrandbits(8) for _ in range(TAILLE_FICHIER))
@@ -215,6 +215,8 @@ def image_synthese(graine: int = 1, logiciel: bytes = b"740904003EHA5") -> bytes
     _poser_pointeur(img, 0x10014, 0x10100)
     _poser_pointeur(img, 0x10018, 0x6FFFF)
     _poser_pointeur(img, 0x10B9C, 0x10B80)
+    _poser_pointeur(img, 0x10BA4, 0x91232)  # table CRC, adresse DME
+    _poser_pointeur(img, 0x10BB8, 0x77FE0)  # en-tête de la somme de calibration
     # calibration : 0x70000-0x77FDF et 0x78000-0x7FFFF, somme en 0x77FE0, départ pointé par 0x10BBC
     _poser_pointeur(img, 0x10BBC, 0x10B90)
     img[0x77FE2] = 2

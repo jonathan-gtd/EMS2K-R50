@@ -107,10 +107,35 @@ def references(img: bytes) -> list[tuple[int, int, tuple[int, int] | None]]:
     return sorted(out)
 
 
+CONNUES = (*AXE_A, *AXE_B, *TABLES)
+
+
+def decalage_routines(img: bytes) -> int:
+    """Décalage des routines du segment 0x0A par rapport aux adresses ci-dessus (0 pour les
+    logiciels 740904003, +0x2F0 pour 740A08003EHM2 de la Mini). Pris là où les huit routines
+    connues reçoivent ensemble le plus d'appels (CALLS 0x0A,routine)."""
+    appels: dict[int, int] = {}
+    for i in range(0, len(img) - 4, 2):
+        if img[i] == 0xDA and img[i + 1] == 0x0A:
+            r = struct.unpack_from("<H", img, i + 2)[0]
+            appels[r] = appels.get(r, 0) + 1
+
+    def score(d: int) -> int:
+        n = [appels.get(r + d, 0) for r in CONNUES]
+        return sum(n) if all(n) else 0
+
+    meilleur = max(range(-0x1000, 0x1000, 2), key=score)
+    if score(meilleur) == 0:
+        raise ValueError("routines de table du segment 0x0A introuvables")
+    return meilleur
+
+
 def catalogue(img: bytes) -> list[Table]:
-    """Toutes les tables appelées, dans l'ordre du code, avec leurs axes courants."""
+    """Toutes les tables appelées, dans l'ordre du code, avec leurs axes courants. Les routines
+    sont ramenées aux adresses de référence (decalage_routines)."""
     if len(img) != TAILLE:
         raise ValueError(f"image de {len(img)} octets, 512 Ko attendus")
+    dec = decalage_routines(img)
     tables: list[Table] = []
     a = b = None
     precedent = -(1 << 30)
@@ -118,7 +143,7 @@ def catalogue(img: bytes) -> list[Table]:
         if code - precedent > 400:  # autre fonction : on oublie les axes
             a = b = None
         precedent = code
-        routine = appel[1] if appel and appel[0] == 0x0A else None
+        routine = appel[1] - dec if appel and appel[0] == 0x0A else None
         if routine in AXE_A:
             a = Axe(adresse, AXE_A[routine])
         elif routine in AXE_B:

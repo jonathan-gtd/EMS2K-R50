@@ -36,7 +36,8 @@ On ne sait pas encore comment les adresses de READ_MEMORY tombent dans le fichie
 outils de reprogrammation. Le script écrit donc deux fichiers :
     <date>_EMS2K_brut.bin  dans l'ordre de lecture (offset = adresse - début) ;
     <date>_EMS2K_full.bin  offset = adresse modulo 0x80000 (0x70000-0x7FFFF = calibration).
-et dit lequel contient la table du CRC-16/ARC à 0x11232, puis contrôle les trois sommes de
+et dit lequel contient la table du CRC-16/ARC (pointée par 0x10BA4 : 0x11232 en EHA5, 0x11382 sur
+la Mini EHM2 ; c'est l'ordre « full »), puis contrôle les trois sommes de
 contrôle (data/docs/memoire-et-checksums.md).
 
 Chaque bloc est lu deux fois, et gardé seulement si les deux lectures sont identiques. La lecture
@@ -66,7 +67,12 @@ from ds2 import Ds2, ErreurDs2, RefusDme, hexa  # noqa: F401  (transport commun)
 DEBUT_FLASH = 0x70000
 FIN_FLASH = 0xEFFFF  # incluse
 TAILLE_FICHIER = 0x80000
-TABLE_CRC = 0x11232
+# Pointeurs longs du programme, à la même place dans tous les logiciels vus (EHA5, EST5, NST2,
+# EWS5, EST6 et la Mini de Jonathan, EHM2 111442A0). Ce qu'ils désignent change d'un logiciel à
+# l'autre : table CRC à 0x11232 (EHA5) ou 0x11382 (EHM2) ; en-tête de la somme de calibration à
+# 0x77FE0 (EHA5) ou 0x7EFD8 (EHM2).
+POINTEUR_TABLE_CRC = 0x10BA4
+POINTEUR_ENTETE_CAL = 0x10BB8
 
 
 # --- contrôles de l'image (algorithme décrit dans data/docs/memoire-et-checksums.md) ---------------
@@ -101,32 +107,55 @@ def crc_arc(img: bytes, depart: int, plages: list[tuple[int, int]]) -> int:
     return acc
 
 
+def table_crc(img: bytes) -> int:
+    """Emplacement de la table CRC-16/ARC désigné par le programme, -1 s'il n'y est pas."""
+    if len(img) != TAILLE_FICHIER:
+        return -1
+    t = pointeur_long(img, POINTEUR_TABLE_CRC)
+    if not 0 <= t <= TAILLE_FICHIER - 512:
+        return -1
+    return t if all(mot(img, t + 2 * i) == ARC[i] for i in range(256)) else -1
+
+
 def a_la_table_crc(img: bytes) -> bool:
-    return len(img) == TAILLE_FICHIER and all(mot(img, TABLE_CRC + 2 * i) == ARC[i] for i in range(256))
+    return table_crc(img) >= 0
+
+
+def entete_calibration(img: bytes) -> int:
+    """Emplacement de l'en-tête de la somme de calibration (somme, nombre de plages, plages)."""
+    h = pointeur_long(img, POINTEUR_ENTETE_CAL)
+    if not 0x70000 <= h <= TAILLE_FICHIER - 0x20:
+        raise IndexError("en-tête de calibration hors de la calibration")
+    return h
 
 
 def sommes(img: bytes) -> dict[str, tuple[int, int]]:
-    """{nom: (calculée, rangée)} pour démarrage, programme, calibration."""
+    """{nom: (calculée, rangée)} pour démarrage, programme, calibration ; calculée = -1 si
+    l'en-tête n'est pas reconnu (pas une image EMS2000 complète)."""
 
     def plages(base: int, nombre: int) -> list[tuple[int, int]]:
         if nombre > 64:
             raise IndexError("trop de plages")
         return [(pointeur_long(img, base + 8 * k), pointeur_long(img, base + 4 + 8 * k)) for k in range(nombre)]
 
+    def calibration() -> tuple[int, int, list[tuple[int, int]]]:
+        h = entete_calibration(img)
+        return h, mot(img, pointeur_long(img, 0x10BBC)), plages(h + 4, img[h + 2])
+
     entetes = {
-        "démarrage": (0x3ED4, lambda: mot(img, 0x3FE6), lambda: [(pointeur_long(img, 0x3ED8), pointeur_long(img, 0x3EDC))]),
-        "programme": (0x10010, lambda: mot(img, pointeur_long(img, 0x10B9C)), lambda: plages(0x10014, mot(img, 0x10012))),
-        "calibration": (0x77FE0, lambda: mot(img, pointeur_long(img, 0x10BBC)), lambda: plages(0x77FE4, img[0x77FE2])),
+        "démarrage": lambda: (0x3ED4, mot(img, 0x3FE6), [(pointeur_long(img, 0x3ED8), pointeur_long(img, 0x3EDC))]),
+        "programme": lambda: (0x10010, mot(img, pointeur_long(img, 0x10B9C)), plages(0x10014, mot(img, 0x10012))),
+        "calibration": calibration,
     }
     out = {}
-    for nom, (rangee_a, depart, pl) in entetes.items():
+    for nom, lire in entetes.items():
         try:
-            d, p = depart(), pl()
+            rangee_a, d, p = lire()
             if not p or any(not (0 <= a <= b < len(img)) for a, b in p):
                 raise IndexError("plage hors du fichier")
             out[nom] = (crc_arc(img, d, p), mot(img, rangee_a))
-        except IndexError:  # en-tête non reconnu : pas une image EMS2000 complète
-            out[nom] = (-1, mot(img, rangee_a))
+        except IndexError:
+            out[nom] = (-1, -1)
     return out
 
 
@@ -237,12 +266,12 @@ def main() -> int:
         note(f"écrit {base}_full.bin (offset = adresse modulo 0x80000)")
         for nom, img in (("full", bytes(full)), ("brut", bytes(brut))):
             if a_la_table_crc(img):
-                note(f"table CRC-16/ARC trouvée à 0x11232 dans {nom} : c'est le bon ordre")
+                note(f"table CRC-16/ARC trouvée à {table_crc(img):#07x} dans {nom} : c'est le bon ordre")
                 for somme, (calc, rangee) in sommes(img).items():
                     etat_somme = "juste" if calc == rangee else "FAUSSE (ou en-tête non reconnu)"
                     note(f"  somme {somme} : calculée {calc:#06x}, rangée {rangee:#06x} -> {etat_somme}")
             else:
-                note(f"pas de table CRC-16/ARC à 0x11232 dans {nom}")
+                note(f"pas de table CRC-16/ARC à l'emplacement pointé par {POINTEUR_TABLE_CRC:#07x} dans {nom}")
     return 0
 
 

@@ -61,7 +61,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from ds2 import Ds2, ErreurDs2, RefusDme, hexa  # noqa: E402
-from lire_flash import TAILLE_FICHIER, a_la_table_crc, crc_arc, mot, pointeur_long, sommes  # noqa: E402
+from lire_flash import TAILLE_FICHIER, a_la_table_crc, crc_arc, entete_calibration, mot, pointeur_long, sommes  # noqa: E402
 
 CAL_DEBUT = 0x70000  # dans le fichier
 CAL_FIN = 0x7FFFF  # incluse
@@ -147,33 +147,35 @@ def verifier_image(img: bytes, nom: str) -> None:
     if len(img) != TAILLE_FICHIER:
         raise Refus(f"{nom} : {len(img)} octets, pas une image EMS2000 de 512 Ko")
     if not a_la_table_crc(img):
-        raise Refus(f"{nom} : pas de table CRC-16/ARC à 0x11232, pas une image EMS2000 dans le bon ordre")
+        raise Refus(f"{nom} : pas de table CRC-16/ARC à l'emplacement pointé par le programme, pas une image EMS2000 dans le bon ordre")
     for somme, (calc, rangee) in sommes(img).items():
         if calc != rangee:
             raise Refus(f"{nom} : somme {somme} fausse (calculée {calc:#06x}, rangée {rangee:#06x})")
 
 
-def entete_calibration(img: bytes) -> tuple[int, list[tuple[int, int]]]:
-    """(valeur de départ, plages) de la somme de calibration, comme lire_flash.sommes."""
+def somme_calibration(img: bytes) -> tuple[int, int, list[tuple[int, int]]]:
+    """(emplacement de la somme, valeur de départ, plages) de la somme de calibration, comme
+    lire_flash.sommes : l'emplacement est pointé par le programme (0x77FE0 en EHA5, 0x7EFD8 sur
+    la Mini EHM2)."""
+    h = entete_calibration(img)
     depart = mot(img, pointeur_long(img, 0x10BBC))
-    nombre = img[0x77FE2]
-    plages = [(pointeur_long(img, 0x77FE4 + 8 * k), pointeur_long(img, 0x77FE8 + 8 * k)) for k in range(nombre)]
-    return depart, plages
+    plages = [(pointeur_long(img, h + 4 + 8 * k), pointeur_long(img, h + 8 + 8 * k)) for k in range(img[h + 2])]
+    return h, depart, plages
 
 
 def corriger_somme(img: bytes, lecture: bytes) -> bytes:
-    """Recalcule la somme de calibration (0x77FE0) si son en-tête est celui de la lecture."""
-    if img[0x77FE2:0x78000] != lecture[0x77FE2:0x78000]:
-        raise Refus("l'en-tête de la somme de calibration (0x77FE2-0x77FFF) a été modifié : refus de le recalculer")
-    depart, plages = entete_calibration(img)
+    """Recalcule la somme de calibration si son en-tête est celui de la lecture."""
+    h, depart, plages = somme_calibration(img)
+    if h != entete_calibration(lecture) or img[h + 2:h + 0x20] != lecture[h + 2:h + 0x20]:
+        raise Refus(f"l'en-tête de la somme de calibration ({h:#07x}) a été modifié : refus de le recalculer")
     if not plages or any(not (CAL_DEBUT <= a <= b <= CAL_FIN) for a, b in plages):
         raise Refus("plages de la somme de calibration hors de la calibration")
-    if any(a <= 0x77FE1 and b >= 0x77FE0 for a, b in plages):
+    if any(a <= h + 1 and b >= h for a, b in plages):
         raise Refus("la somme de calibration serait dans ses propres plages")
     calc = crc_arc(img, depart, plages)
     out = bytearray(img)
-    out[0x77FE0] = calc & 0xFF
-    out[0x77FE1] = calc >> 8
+    out[h] = calc & 0xFF
+    out[h + 1] = calc >> 8
     return bytes(out)
 
 
@@ -294,10 +296,11 @@ def relire_et_comparer(dme: Dme, lecture: bytes, note) -> None:
 
 
 def etat_calibration(dme: Dme, lecture: bytes, img: bytes) -> str:
-    lu = dme.lire(CAL_ADRESSE_DME + 0x7FE0, 32)
-    if lu == lecture[0x77FE0:0x78000]:
+    h = entete_calibration(lecture)
+    lu = dme.lire(CAL_ADRESSE_DME + h - CAL_DEBUT, 32)
+    if lu == lecture[h:h + 32]:
         return "celle de la lecture d'origine"
-    if lu == img[0x77FE0:0x78000]:
+    if lu == img[h:h + 32]:
         return "déjà celle de l'image à écrire"
     if lu == b"\xFF" * 32:
         return "effacée (écriture précédente interrompue ?)"

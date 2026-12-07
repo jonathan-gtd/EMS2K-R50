@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import c167  # noqa: E402
+from ems2k_tables import decalage_routines  # noqa: E402
 
 DEBUT_CODE, FIN_CODE = 0x10000, 0x70000
 AVANT, APRES = 12, 4
@@ -65,13 +66,18 @@ MASQUE_B1 = {0x8A, 0x9A, 0xAA, 0xBA, 0xBB} | {cc << 4 | 0xD for cc in range(16)}
 
 
 def instructions(img: bytes, debut: int = DEBUT_CODE, fin: int = FIN_CODE):
-    """Décodage linéaire (adresse, code, octet 1, mot) ; se resynchronise de lui-même."""
+    """Décodage linéaire (adresse, code, octet 1, mot) ; se resynchronise de lui-même. Les appels
+    de la bibliothèque du segment 0x0A sont ramenés aux adresses de référence (le logiciel
+    740A08003EHM2 de la Mini les a tous 0x2F0 plus loin)."""
+    dec = decalage_routines(img)
     pc = debut
     out = []
     while pc < fin - 4:
         op = img[pc]
         n = c167.longueur(op)
         w = struct.unpack_from("<H", img, pc + 2)[0] if n == 4 else 0
+        if op == 0xDA and img[pc + 1] == 0x0A:
+            w = (w - dec) & 0xFFFF
         out.append((pc, op, img[pc + 1], w))
         pc += n
     return out
@@ -81,7 +87,7 @@ def cle(ins) -> tuple:
     _, op, b1, w = ins
     if op in MASQUE_B1:
         b1 = 0
-    if op == 0xDA:  # CALLS : la routine de la bibliothèque ne bouge pas
+    if op == 0xDA:  # CALLS : routine de la bibliothèque, ramenée aux adresses de référence
         return (op, b1, w)
     return (op, b1)
 
@@ -112,6 +118,15 @@ def operande(img, liste, k, genre):
     return None
 
 
+def cle_large(ins) -> tuple:
+    """Comme cle, sans la routine appelée (une routine hors de la bibliothèque peut bouger) ni le
+    numéro de bit des BCLR/BSET (nE, nF : un autre indicateur, même structure)."""
+    _, op, b1, _ = ins
+    if op & 0x0F in (0x0E, 0x0F):
+        return (op & 0x0F, 0)
+    return (op, 0 if op in MASQUE_B1 else b1)
+
+
 def retrouver(ref: bytes, img: bytes):
     lr, li = instructions(ref), instructions(img)
     ir = index(lr)
@@ -122,22 +137,45 @@ def retrouver(ref: bytes, img: bytes):
         for k in range(av, len(li) - ap - 1):
             t.setdefault(signature(li, k, av, ap), []).append(k)
         tables.append(t)
-    res = []
+    trouves: dict[int, int] = {}  # indice dans la référence -> indice dans la cible
+    attente = []
     for nom, code, genre in REPERES:
         k = ir.get(code)
         if k is None:
-            res.append((nom, None, "repère absent de la référence"))
+            attente.append((nom, None, genre, "repère absent de la référence"))
             continue
-        trouve = None
         for (av, ap), t in zip(fenetres, tables):
             cands = t.get(signature(lr, k, av, ap), [])
             if len(cands) == 1:
-                trouve = (cands[0], f"fenêtre {av}+{ap}")
+                trouves[k] = cands[0]
+                attente.append((nom, k, genre, f"fenêtre {av}+{ap}"))
                 break
-        if trouve is None:
-            res.append((nom, None, "pas de correspondance unique"))
+        else:
+            attente.append((nom, k, genre, None))
+
+    # dernier recours : signature courte sans les routines appelées, et la correspondance la plus
+    # proche de l'endroit attendu d'après le repère trouvé le plus proche dans la référence
+    large = {}
+    for k in range(6, len(li) - 3):
+        large.setdefault(tuple(cle_large(x) for x in li[k - 6:k + 3]), []).append(k)
+    res = []
+    for nom, k, genre, note in attente:
+        if k is None:
+            res.append((nom, None, note))
             continue
-        k2, note = trouve
+        if note is None:
+            cands = large.get(tuple(cle_large(x) for x in lr[k - 6:k + 3]), [])
+            voisin = min(trouves, key=lambda v: abs(v - k), default=None)
+            if voisin is not None and cands:
+                attendu = trouves[voisin] + (k - voisin)
+                ecarts = sorted((abs(c - attendu), c) for c in cands)
+                if ecarts[0][0] <= 8 and (len(ecarts) == 1 or ecarts[1][0] > ecarts[0][0]):
+                    trouves[k] = ecarts[0][1]
+                    note = f"fenêtre 6+2 sans routines, à {ecarts[0][0]} instructions de l'endroit attendu"
+            if note is None:
+                res.append((nom, None, "pas de correspondance unique"))
+                continue
+        k2 = trouves[k]
         res.append((nom, operande(img, li, k2, genre), f"code 0x{li[k2][0]:05X}, {note}"))
     return res
 

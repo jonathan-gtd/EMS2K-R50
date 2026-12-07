@@ -85,8 +85,10 @@ Description tirée du code et de la doc publics de [AT] (`src/checksums/ems2k.js
 
 - Trois sommes **CRC-16/ARC** : polynôme réfléchi 0xA001, valeur de départ propre à chaque somme,
   octets traités un par un, résultat rangé en mot petit-boutiste.
-- Une table de 256 mots du CRC se trouve dans le fichier, à **0x11232**. Elle permet de reconnaître
-  une image EMS2000 et de vérifier l'ordre d'une lecture.
+- Une table de 256 mots du CRC se trouve dans le fichier, à l'emplacement désigné par le pointeur
+  long à **0x10BA4** : 0x11232 en EHA5, EST5, EWS5 ; 0x11242 en NST2 ; **0x11382 sur la Mini
+  (740A08003EHM2)**. Elle permet de reconnaître une image EMS2000 et de vérifier l'ordre d'une
+  lecture.
 - Chaque somme a un en-tête : où la somme est rangée, où lire sa valeur de départ, et une liste de
   plages (début et fin inclus, en pointeurs longs de 8 octets par plage) :
 
@@ -94,7 +96,11 @@ Description tirée du code et de la doc publics de [AT] (`src/checksums/ems2k.js
 |---|---|---|---|
 | démarrage | 0x3ED4 | mot à 0x3FE6 | une plage, pointeurs à 0x3ED8 et 0x3EDC |
 | programme | 0x10010 | mot pointé par le pointeur long à 0x10B9C | nombre = mot à 0x10012, plages à partir de 0x10014 |
-| calibration | 0x77FE0 | mot pointé par le pointeur long à 0x10BBC | nombre = octet à 0x77FE2, plages à partir de 0x77FE4 |
+| calibration | **pointée par le pointeur long à 0x10BB8** : 0x77FE0 (EHA5), 0x7EFD8 (Mini EHM2) | mot pointé par le pointeur long à 0x10BBC | nombre = octet à en-tête + 2, plages à partir de en-tête + 4 |
+
+Les pointeurs de 0x10B9C à 0x10BBC sont à la même place dans tous les logiciels vus ; ce qu'ils
+désignent change. Les outils les suivent au lieu de supposer 0x11232 et 0x77FE0
+(`lire_flash.table_crc`, `lire_flash.entete_calibration`).
 
 - Après une modification de cartographie, seule la somme **de la calibration** est à recalculer.
   [AT] refuse volontairement de toucher aux deux autres. Une modification hors calibration est
@@ -104,12 +110,21 @@ Description tirée du code et de la doc publics de [AT] (`src/checksums/ems2k.js
 
 ## À contrôler sur la première lecture
 
-1. Taille 512 Ko, et table CRC-16/ARC présente à 0x11232 dans l'ordre retenu (adresse modulo
-   0x80000). Sinon, essayer l'ordre brut.
+1. Taille 512 Ko, et table CRC-16/ARC présente à l'emplacement pointé par 0x10BA4 dans l'ordre
+   retenu (adresse modulo 0x80000). Sinon, essayer l'ordre brut. **Fait sur la Mini le
+   07/12/2026 : ordre « full » (adresse modulo 0x80000), table à 0x11382, trois sommes justes.**
 2. Les trois sommes recalculées égales aux sommes rangées : la lecture est alors complète et juste.
 3. Numéro de logiciel de la DME : réponse à `IDENT`, et chaîne de type `7409…` / `1114…` dans la
    calibration. C'est lui qui dit quelles adresses publiées s'appliquent.
-4. Les repères ci-dessus (0x77FE0, NOREAD, VIN à 0x8000…) à leur place.
+4. Les repères ci-dessus (somme de calibration, NOREAD, VIN à 0x8000…) à leur place.
+
+## Lecture de la Mini (07/12/2026)
+
+- `READ_MEMORY` accepté sans session ni accès de sécurité, de 0x70000 à 0xEFFFF, blocs de 254
+  octets lus deux fois : 2 065 blocs en 31 minutes (câble K+DCAN, Monstera).
+- Logiciel **740A08003EHM2**, programme 111442A0. Calibration : chaîne « EHM2 740P10… » en tête.
+- Sommes : démarrage 0x4C8D, programme 0x3916, calibration 0x0E19 (rangée à 0x7EFD8), toutes
+  justes. Plages de la calibration : 0x70094-0x77FF9 et 0x78000-0x7EF65.
 
 ## Sources
 
