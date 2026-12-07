@@ -34,5 +34,6 @@ autres tables (pleine charge, film mural, adaptation lambda) : [data/docs/cartog
 
 | Guide | Contenu |
 |---|---|
-| [E85_v1.md](E85_v1.md) | Proposition chiffrée de la première carto E85, contrôles et incertitudes |
+| [E85_v2.md](E85_v2.md) | **Retenue** : la E85_v7 de la MSV70 transposée (injecteurs ×1,38, lancement à froid) |
+| [E85_v1.md](E85_v1.md) | Première proposition, plus riche à froid (remplacée par la v2) |
 | [FLASH_ECU.md](FLASH_ECU.md) | Lecture DS2 gratuite, modification, écriture WinKFP |
