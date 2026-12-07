@@ -13,7 +13,7 @@ outils gratuits uniquement.
 |---|---|
 | [tutos-reprog/](tutos-reprog/README.md) | Paramètres E85 de l'EMS2000 et guide lecture → modification → écriture |
 | [outils/](outils/README.md) | Lecture de la flash par DS2 (`READ_MEMORY` du fichier `EMS2K.prg`), contrôle des sommes, catalogue des tables à partir du code C167, recherche des tables d'une version à l'autre, remise en ordre des lectures puce 29F400 |
-| [data/XDF/](data/XDF/) | Définition TunerPro de l'EMS2000, disposition 740904003EHA5/EST5/EWS5 ; `outils/trouver_tables.py` l'adapte à une autre lecture |
+| [data/XDF/](data/XDF/) | Définitions TunerPro : `EMS2K_R50_740A08003EHM2.xdf` pour la Mini (28 éléments, valeurs et axes contrôlés sur sa lecture) ; `EMS2K_R50.xdf` pour la disposition 740904003EHA5/EST5/EWS5, que `outils/xdf_pour_lecture.py` transpose sur une autre lecture |
 | [data/docs/](data/docs/) | Mémoire et sommes de contrôle, [structure des tables dans le code](data/docs/structure-des-tables.md), cartographies identifiées par version de logiciel, sources |
 
 Les lectures de calculateur et les fichiers récupérés sur les forums ne sont **pas** dans ce

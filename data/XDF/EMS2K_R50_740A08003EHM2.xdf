@@ -1,0 +1,991 @@
+<?xml version='1.0' encoding='utf-8'?>
+<XDFFORMAT version="1.70">
+  <XDFHEADER>
+    <flags>0x1</flags>
+    <fileversion>0.4</fileversion>
+    <deftitle>Siemens EMS2000 - Mini R50 W10 - logiciel 740A08003EHM2</deftitle>
+    <description>Fichier de 512 Ko lu par outils/lire_flash.py (fichier _full.bin), logiciel 740A08003EHM2. Adresses retrouvées par outils/xdf_pour_lecture.py à partir de la disposition 740904003EHA5. TunerPro ne recalcule pas la somme de calibration : après modification, lancer outils/corriger_somme.py avant toute écriture. Octets petit-boutistes (C167).</description>
+    <author>Jonathan G</author>
+    <BASEOFFSET offset="0" subtract="0" />
+    <DEFAULTS datasizeinbits="16" sigdigits="4" outputtype="1" signed="0" lsbfirst="1" float="0" />
+    <REGION type="0xFFFFFFFF" startaddress="0x0" size="0x80000" regioncolor="0x0" regionflags="0x0" name="Binary File" desc="Lecture complète de la flash EMS2000 (512 Ko)" />
+    <CATEGORY index="0x0" name="Carburant" />
+    <CATEGORY index="0x1" name="Démarrage à froid" />
+    <CATEGORY index="0x2" name="Lambda" />
+    <CATEGORY index="0x3" name="Avance" />
+    <CATEGORY index="0x4" name="Limites" />
+    <CATEGORY index="0x5" name="Contrôle (lecture seule)" />
+  </XDFHEADER>
+  <XDFCONSTANT uniqueid="0x1">
+    <title>Constante d'injecteur</title>
+    <description>Temps d'injection par masse de carburant demandée, ms/(mg/coup), mot 16 bits, facteur 0,000030503175 (Tb205gti). Lue directement par le calcul d'injection juste après la carte de correction (0x7C494). Autres logiciels : 740904003NST2 0x70D50, 740903003EST6 0x70CD8. Pour l'E85 : à multiplier (MSV70 : x1,47). Adresse retrouvée sur la lecture de la Mini (740A08003EHM2) par outils/xdf_pour_lecture.py.</description>
+    <CATEGORYMEM index="0" category="1" />
+    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7117A" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>ms/(mg/coup)</units>
+    <decimalpl>6</decimalpl>
+    <outputtype>1</outputtype>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X*0.000030503175">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFTABLE uniqueid="0x2" flags="0x0">
+    <title>Temps mort des injecteurs selon la tension</title>
+    <description>8 valeurs, mots 16 bits, facteur 0,004 ms (Tb205gti). Axe : tension batterie, octet x 0,1129 V (facteur déduit des bornes publiées 5,98 et 16,03 V). Routine 0x0A:0x2342 sur l'axe 0x0A:0x2170. Autres logiciels : NST2 0x7C972 (axe 0x745FC), EST6 0x7C68A (axe 0x745C7). Adresse retrouvée sur la lecture de la Mini (740A08003EHM2) par outils/xdf_pour_lecture.py.</description>
+    <CATEGORYMEM index="0" category="1" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x75617" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>V</units>
+      <indexcount>8</indexcount>
+      <decimalpl>2</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.1129">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>-</units>
+      <indexcount>1</indexcount>
+      <decimalpl>0</decimalpl>
+      <outputtype>2</outputtype>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7C428" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>ms</units>
+      <decimalpl>3</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X*0.004">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x3" flags="0x0">
+    <title>Carte principale de carburant (remplissage, régime x charge)</title>
+    <description>Carte 20 x 12, mots 16 bits, 1,0 = 32768. Masse de carburant de base = charge x carte / 32768 (routine 0x0A:0x3A9A), puis x constante d'injecteur : c'est la carte principale du carburant (remplissage, « Main Injection Fuel Map » / « VE Fueling » probables de la liste d'adriancl). Axe des lignes : régime en tr/min (mots). Axe des colonnes : charge (mot RAM E450), unité non établie. Autres logiciels : NST2 0x7C982, EST6 0x7C69A. Adresse retrouvée sur la lecture de la Mini (740A08003EHM2) par outils/xdf_pour_lecture.py.</description>
+    <CATEGORYMEM index="0" category="1" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x75032" mmedelementsizebits="16" mmedmajorstridebits="16" mmedminorstridebits="0" />
+      <units>brut (charge)</units>
+      <indexcount>12</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x752D6" mmedelementsizebits="16" mmedmajorstridebits="16" mmedminorstridebits="0" />
+      <units>tr/min</units>
+      <indexcount>20</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7C590" mmedelementsizebits="16" mmedrowcount="20" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>facteur</units>
+      <decimalpl>3</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32768">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x4" flags="0x0">
+    <title>Avance primaire (« Primary Spark Advance »)</title>
+    <description>Avance en degrés avant PMH, 8 bits, facteur 0,375, décalage -23,625 (doc d'adriancl). 16 régimes (octet x 32 tr/min) x 12 charges. Autres logiciels : NST2 0x75EE2, EST6 0x75EF2. Identifiée : première ligne identique, case pour case, à la capture d'adriancl (740904003EHM2). Adresse retrouvée sur la lecture de la Mini (740A08003EHM2) par outils/xdf_pour_lecture.py.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x75098" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>brut (charge, unité à établir)</units>
+      <indexcount>12</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7522D" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>tr/min</units>
+      <indexcount>16</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x78930" mmedelementsizebits="8" mmedrowcount="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>° avant PMH</units>
+      <decimalpl>2</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X*0.375-23.625">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x5" flags="0x0">
+    <title>Avance secondaire (« Secondary Spark Advance »)</title>
+    <description>Avance en degrés avant PMH, 8 bits, facteur 0,375, décalage -23,625 (doc d'adriancl). 16 régimes (octet x 32 tr/min) x 12 charges. Autres logiciels : NST2 0x762E4, EST6 0x762F4. Identifiée : première ligne identique à la capture d'adriancl ; même adresse que son curseur WinOLS en disposition NST2/EHM2. Adresse retrouvée sur la lecture de la Mini (740A08003EHM2) par outils/xdf_pour_lecture.py.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x75098" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>brut (charge, unité à établir)</units>
+      <indexcount>12</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7522D" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>tr/min</units>
+      <indexcount>16</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x78D3A" mmedelementsizebits="8" mmedrowcount="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>° avant PMH</units>
+      <decimalpl>2</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X*0.375-23.625">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x6" flags="0x0">
+    <title>Avance, carte 16 x 12 (« Ignition timing 2 » ou « 3 »)</title>
+    <description>Avance en degrés avant PMH, 8 bits, facteur 0,375, décalage -23,625 (doc d'adriancl). 16 régimes (octet x 32 tr/min) x 12 charges. Autres logiciels : NST2 0x76124, EST6 0x76134. Laquelle des deux : non établi. Adresse retrouvée sur la lecture de la Mini (740A08003EHM2) par outils/xdf_pour_lecture.py.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x75098" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>brut (charge, unité à établir)</units>
+      <indexcount>12</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7522D" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>tr/min</units>
+      <indexcount>16</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x78B72" mmedelementsizebits="8" mmedrowcount="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>° avant PMH</units>
+      <decimalpl>2</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X*0.375-23.625">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x7" flags="0x0">
+    <title>Avance, carte 16 x 12 (« Ignition timing 2 » ou « 3 »)</title>
+    <description>Avance en degrés avant PMH, 8 bits, facteur 0,375, décalage -23,625 (doc d'adriancl). 16 régimes (octet x 32 tr/min) x 12 charges. Autres logiciels : NST2 0x76214, EST6 0x76224. Laquelle des deux : non établi. Adresse retrouvée sur la lecture de la Mini (740A08003EHM2) par outils/xdf_pour_lecture.py.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x75098" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>brut (charge, unité à établir)</units>
+      <indexcount>12</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7522D" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>tr/min</units>
+      <indexcount>16</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x78C62" mmedelementsizebits="8" mmedrowcount="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>° avant PMH</units>
+      <decimalpl>2</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X*0.375-23.625">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFCONSTANT uniqueid="0x8">
+    <title>Somme de contrôle de la calibration (CRC-16/ARC)</title>
+    <description>Rangée à 0x77FE0, même adresse dans les 5 logiciels étudiés. NE PAS MODIFIER À LA MAIN : elle se recalcule après toute modification de la calibration (docs/memoire-et-checksums.md).</description>
+    <CATEGORYMEM index="0" category="6" />
+    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7EFD8" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>-</units>
+    <decimalpl>0</decimalpl>
+    <outputtype>3</outputtype>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFTABLE uniqueid="0x9" flags="0x0">
+    <title>Carburant de lancement, courbe principale</title>
+    <description>Temps d'injection AJOUTÉ pendant le lancement, 8 mots x 0,004 ms (même unité que les temps morts), utilisée à la première phase du démarrage (machine d'états de démarrage, octet RAM C479). Lu par paliers (routines 0x0A:0x256C puis 0x0A:0x25A4, sans interpolation) selon la température d'eau, puis divisé à chaque injection jusqu'à zéro. Il n'est pas multiplié par la constante d'injecteur : à multiplier à part pour l'E85 (tutos-reprog/E85_v1.md). Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7546C" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>°C eau</units>
+      <indexcount>8</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.75-48">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>-</units>
+      <indexcount>1</indexcount>
+      <decimalpl>0</decimalpl>
+      <outputtype>2</outputtype>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x75E5A" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>ms</units>
+      <decimalpl>2</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X*0.004">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0xA" flags="0x0">
+    <title>Carburant de lancement, courbe A</title>
+    <description>Temps d'injection AJOUTÉ pendant le lancement, 8 mots x 0,004 ms (même unité que les temps morts), variante choisie quand le bit 3B.3 est levé. Lu par paliers (routines 0x0A:0x256C puis 0x0A:0x25A4, sans interpolation) selon la température d'eau, puis divisé à chaque injection jusqu'à zéro. Il n'est pas multiplié par la constante d'injecteur : à multiplier à part pour l'E85 (tutos-reprog/E85_v1.md). Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7546C" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>°C eau</units>
+      <indexcount>8</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.75-48">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>-</units>
+      <indexcount>1</indexcount>
+      <decimalpl>0</decimalpl>
+      <outputtype>2</outputtype>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x75E6A" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>ms</units>
+      <decimalpl>2</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X*0.004">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0xB" flags="0x0">
+    <title>Carburant de lancement, courbe B</title>
+    <description>Temps d'injection AJOUTÉ pendant le lancement, 8 mots x 0,004 ms (même unité que les temps morts), variante quand le bit 3B.3 est baissé. Lu par paliers (routines 0x0A:0x256C puis 0x0A:0x25A4, sans interpolation) selon la température d'eau, puis divisé à chaque injection jusqu'à zéro. Il n'est pas multiplié par la constante d'injecteur : à multiplier à part pour l'E85 (tutos-reprog/E85_v1.md). Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7546C" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>°C eau</units>
+      <indexcount>8</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.75-48">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>-</units>
+      <indexcount>1</indexcount>
+      <decimalpl>0</decimalpl>
+      <outputtype>2</outputtype>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x75E9A" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>ms</units>
+      <decimalpl>2</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X*0.004">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0xC" flags="0x0">
+    <title>Carburant de lancement, courbe C</title>
+    <description>Temps d'injection AJOUTÉ pendant le lancement, 8 mots x 0,004 ms (même unité que les temps morts), variante quand le bit 09.1 est levé. Lu par paliers (routines 0x0A:0x256C puis 0x0A:0x25A4, sans interpolation) selon la température d'eau, puis divisé à chaque injection jusqu'à zéro. Il n'est pas multiplié par la constante d'injecteur : à multiplier à part pour l'E85 (tutos-reprog/E85_v1.md). Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7546C" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>°C eau</units>
+      <indexcount>8</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.75-48">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>-</units>
+      <indexcount>1</indexcount>
+      <decimalpl>0</decimalpl>
+      <outputtype>2</outputtype>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x75E8A" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>ms</units>
+      <decimalpl>2</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X*0.004">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0xD" flags="0x0">
+    <title>Carburant de lancement, courbe D</title>
+    <description>Temps d'injection AJOUTÉ pendant le lancement, 8 mots x 0,004 ms (même unité que les temps morts), variante quand le bit 09.1 est baissé. Lu par paliers (routines 0x0A:0x256C puis 0x0A:0x25A4, sans interpolation) selon la température d'eau, puis divisé à chaque injection jusqu'à zéro. Il n'est pas multiplié par la constante d'injecteur : à multiplier à part pour l'E85 (tutos-reprog/E85_v1.md). Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7546C" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>°C eau</units>
+      <indexcount>8</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.75-48">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>-</units>
+      <indexcount>1</indexcount>
+      <decimalpl>0</decimalpl>
+      <outputtype>2</outputtype>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x75E7A" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>ms</units>
+      <decimalpl>2</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X*0.004">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0xE" flags="0x0">
+    <title>Après-démarrage, amplitude, boîte automatique</title>
+    <description>Carte 8 x 12 octets bruts, lue une fois au démarrage (bit 0A.7 levé (boîte automatique)) : amplitude de l'enrichissement d'après-démarrage. Lignes : température d'air d'admission (octet RAM C460, échelle x0,75-48 probable), colonnes : température d'eau. Le facteur ajouté au temps d'injection vaut amplitude x décroissance / 16384 (fraction de ti, 16384 = +100 %). Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x754B2" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>°C eau</units>
+      <indexcount>12</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.75-48">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7552F" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>°C air (à vérifier)</units>
+      <indexcount>8</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.75-48">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7C438" mmedelementsizebits="8" mmedrowcount="8" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>brut</units>
+      <decimalpl>0</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0xF" flags="0x0">
+    <title>Après-démarrage, amplitude, boîte manuelle</title>
+    <description>Carte 8 x 12 octets bruts, lue une fois au démarrage (bit 0A.7 baissé) : amplitude de l'enrichissement d'après-démarrage. Lignes : température d'air d'admission (octet RAM C460, échelle x0,75-48 probable), colonnes : température d'eau. Le facteur ajouté au temps d'injection vaut amplitude x décroissance / 16384 (fraction de ti, 16384 = +100 %). Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x754B2" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>°C eau</units>
+      <indexcount>12</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.75-48">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7552F" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>°C air (à vérifier)</units>
+      <indexcount>8</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.75-48">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7C4B0" mmedelementsizebits="8" mmedrowcount="8" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>brut</units>
+      <decimalpl>0</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x10" flags="0x0">
+    <title>Après-démarrage, décroissance, auto (bit 37.9)</title>
+    <description>Carte 6 x 12 octets bruts (boîte automatique, bit 37.9 levé). Lignes : compteur depuis le démarrage (mot RAM E52C, +1 à chaque passage, axe de mots), colonnes : température d'eau. Multipliée par l'amplitude ; l'enrichissement s'arrête quand le produit vaut 0. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x754B2" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>°C eau</units>
+      <indexcount>12</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.75-48">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x74EAE" mmedelementsizebits="16" mmedmajorstridebits="16" mmedminorstridebits="0" />
+      <units>compteur</units>
+      <indexcount>6</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7CB40" mmedelementsizebits="8" mmedrowcount="6" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>brut</units>
+      <decimalpl>0</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x11" flags="0x0">
+    <title>Après-démarrage, décroissance, auto</title>
+    <description>Carte 6 x 12 octets bruts (boîte automatique, bit 37.9 baissé). Lignes : compteur depuis le démarrage (mot RAM E52C, +1 à chaque passage, axe de mots), colonnes : température d'eau. Multipliée par l'amplitude ; l'enrichissement s'arrête quand le produit vaut 0. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x754B2" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>°C eau</units>
+      <indexcount>12</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.75-48">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x74EAE" mmedelementsizebits="16" mmedmajorstridebits="16" mmedminorstridebits="0" />
+      <units>compteur</units>
+      <indexcount>6</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7CA20" mmedelementsizebits="8" mmedrowcount="6" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>brut</units>
+      <decimalpl>0</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x12" flags="0x0">
+    <title>Après-démarrage, décroissance, manuelle (bit 37.9)</title>
+    <description>Carte 6 x 12 octets bruts (boîte manuelle, bit 37.9 levé). Lignes : compteur depuis le démarrage (mot RAM E52C, +1 à chaque passage, axe de mots), colonnes : température d'eau. Multipliée par l'amplitude ; l'enrichissement s'arrête quand le produit vaut 0. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x754B2" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>°C eau</units>
+      <indexcount>12</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.75-48">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x74EAE" mmedelementsizebits="16" mmedmajorstridebits="16" mmedminorstridebits="0" />
+      <units>compteur</units>
+      <indexcount>6</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7CBD0" mmedelementsizebits="8" mmedrowcount="6" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>brut</units>
+      <decimalpl>0</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x13" flags="0x0">
+    <title>Après-démarrage, décroissance, manuelle</title>
+    <description>Carte 6 x 12 octets bruts (boîte manuelle, bit 37.9 baissé). Lignes : compteur depuis le démarrage (mot RAM E52C, +1 à chaque passage, axe de mots), colonnes : température d'eau. Multipliée par l'amplitude ; l'enrichissement s'arrête quand le produit vaut 0. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x754B2" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>°C eau</units>
+      <indexcount>12</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.75-48">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x74EAE" mmedelementsizebits="16" mmedmajorstridebits="16" mmedminorstridebits="0" />
+      <units>compteur</units>
+      <indexcount>6</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7CAB0" mmedelementsizebits="8" mmedrowcount="6" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>brut</units>
+      <decimalpl>0</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x14" flags="0x0">
+    <title>Mise en température 1</title>
+    <description>Carte 6 x 6 mots, en fraction du temps d'injection (16384 = +100 %), lue par descripteur (routine 0x0A:0x2C9C) : mot RAM E532, bit 39.13 ; déclenchée sous le seuil d'eau 0x705E5. Lignes : température d'eau, colonnes : compteur qui monte de 0 à 255 depuis le déclenchement (octet RAM C475 ou C474). Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x741F5" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>compteur</units>
+      <indexcount>6</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x749C8" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>°C eau</units>
+      <indexcount>6</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.75-48">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7C392" mmedelementsizebits="16" mmedrowcount="6" mmedcolcount="6" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>% de ti</units>
+      <decimalpl>1</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X/163.84">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x15" flags="0x0">
+    <title>Mise en température 2</title>
+    <description>Carte 6 x 6 mots, en fraction du temps d'injection (16384 = +100 %), lue par descripteur (routine 0x0A:0x2C9C) : mot RAM E530, bit 39.12 ; déclenchée sous le seuil d'eau 0x705EF. Lignes : température d'eau, colonnes : compteur qui monte de 0 à 255 depuis le déclenchement (octet RAM C475 ou C474). Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x741FC" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>compteur</units>
+      <indexcount>7</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x749CF" mmedelementsizebits="8" mmedmajorstridebits="8" mmedminorstridebits="0" />
+      <units>°C eau</units>
+      <indexcount>8</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.75-48">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7CCE0" mmedelementsizebits="16" mmedrowcount="8" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>% de ti</units>
+      <decimalpl>1</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X/163.84">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFCONSTANT uniqueid="0x17">
+    <title>Temps d'injection minimal</title>
+    <description>Plancher du temps d'injection avant ajout des temps morts, mot x 0,004 ms. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="5" />
+    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x711E0" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>ms</units>
+    <decimalpl>3</decimalpl>
+    <outputtype>1</outputtype>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X*0.004">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x18">
+    <title>Pleine charge, pas de montée</title>
+    <description>Pas d'incrément de l'enrichissement pleine charge (mot RAM E534) à chaque passage, brut. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="1" />
+    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7117E" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>brut</units>
+    <decimalpl>0</decimalpl>
+    <outputtype>1</outputtype>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x19">
+    <title>Pleine charge, plafond</title>
+    <description>Plafond de l'enrichissement pleine charge dans certains modes (bits 3B.14, 18.8), brut, même échelle que la carte. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="1" />
+    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x71180" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>% de ti</units>
+    <decimalpl>1</decimalpl>
+    <outputtype>1</outputtype>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X/655.36">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x1B">
+    <title>Mise en température 2, seuil d'eau</title>
+    <description>Température d'eau sous laquelle l'enrichissement de mise en température 2 se déclenche. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x71177" mmedelementsizebits="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>°C</units>
+    <decimalpl>1</decimalpl>
+    <outputtype>1</outputtype>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X*0.75-48">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x1C">
+    <title>Adaptation lambda, borne haute 1</title>
+    <description>Borne d'une zone d'adaptation lambda (fonction 0x40162), mot signé brut. Deux couples, choisis par zone. Échelle non établie. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="3" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x70B74" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>brut</units>
+    <decimalpl>0</decimalpl>
+    <outputtype>1</outputtype>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x1D">
+    <title>Adaptation lambda, borne basse 1</title>
+    <description>Borne d'une zone d'adaptation lambda (fonction 0x40162), mot signé brut. Deux couples, choisis par zone. Échelle non établie. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="3" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x70B76" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>brut</units>
+    <decimalpl>0</decimalpl>
+    <outputtype>1</outputtype>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x1E">
+    <title>Adaptation lambda, borne haute 2</title>
+    <description>Borne d'une zone d'adaptation lambda (fonction 0x40162), mot signé brut. Deux couples, choisis par zone. Échelle non établie. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="3" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x70B78" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>brut</units>
+    <decimalpl>0</decimalpl>
+    <outputtype>1</outputtype>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x1F">
+    <title>Adaptation lambda, borne basse 2</title>
+    <description>Borne d'une zone d'adaptation lambda (fonction 0x40162), mot signé brut. Deux couples, choisis par zone. Échelle non établie. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="3" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x70B7E" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>brut</units>
+    <decimalpl>0</decimalpl>
+    <outputtype>1</outputtype>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x20">
+    <title>Adaptation lambda, seuil d'eau</title>
+    <description>Température d'eau comparée au début de la fonction d'adaptation lambda (0x40162) ; rôle exact (autorisation) à confirmer. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="3" />
+    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x711F1" mmedelementsizebits="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>°C</units>
+    <decimalpl>1</decimalpl>
+    <outputtype>1</outputtype>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X*0.75-48">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFTABLE uniqueid="0x21" flags="0x0">
+    <title>Linéarisation de la sonde de température d'eau</title>
+    <description>Courbe 32 mots : valeur CAN de la sonde (axe de mots) vers température d'eau en 1/256 d'octet (octet RAM C45D = mot / 256, puis x0,75-48 °C). Lecture seule. Dans ce logiciel, c'est la table que le forum donnait comme linéarisation du capteur de pression à 0x7BF18. Adresses de la disposition 740904003EHA5 / EST5 / EWS5 (EHA5 = Cooper W10 2003 automatique, la plus proche). NON VÉRIFIÉ SUR LA MINI : retrouver chaque table dans sa lecture avec outils/tables_demarrage.py avant toute modification.</description>
+    <CATEGORYMEM index="0" category="6" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7496E" mmedelementsizebits="16" mmedmajorstridebits="16" mmedminorstridebits="0" />
+      <units>CAN</units>
+      <indexcount>32</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>-</units>
+      <indexcount>1</indexcount>
+      <decimalpl>0</decimalpl>
+      <outputtype>2</outputtype>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x7BDBE" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="32" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>°C</units>
+      <decimalpl>1</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X/256*0.75-48">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+</XDFFORMAT>

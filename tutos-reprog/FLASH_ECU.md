@@ -1,7 +1,7 @@
 # Guide Flash ECU — Siemens EMS2000 (MINI R50)
 
 > Lecture, modification et reprogrammation de l'EMS2000, avec des outils gratuits.
-> Statut : lecture et écriture prêtes, testées seulement contre une DME simulée ; jamais essayées sur la voiture.
+> Statut : lecture (07/12/2026, 31 min) et réécriture de l'origine (07/12/2026, relue identique) faites sur la Mini.
 
 ---
 
@@ -11,10 +11,10 @@
 Lecture DS2 (outils/lire_flash.py, READ_MEMORY)
         │
         ▼
-  TunerPro + data/XDF/EMS2K_R50.xdf  ──► Édition
+  TunerPro + data/XDF/EMS2K_R50_740A08003EHM2.xdf (la Mini)  ──► Édition
         │
         ▼
-  BIN modifié (somme de calibration 0x77FE0 recalculée)
+  BIN modifié, somme de calibration recalculée par outils/corriger_somme.py
         │
         ▼
   outils/ecrire_calibration.py (ou WinKFP)  ──► EMS2000 reprogrammée (calibration seule)
